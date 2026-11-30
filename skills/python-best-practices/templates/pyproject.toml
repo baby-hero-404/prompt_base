@@ -1,0 +1,64 @@
+# Template for a NEW Python project (src layout, uv, Ruff, pyright, pytest).
+# Replace `example` with the package name; delete sections the project does not use.
+# Existing projects: keep their configuration; borrow single sections only.
+
+[project]
+name = "example"
+version = "0.1.0"
+description = "One-line summary."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  # Runtime dependencies only, added with `uv add <name>`.
+]
+
+[project.scripts]
+example = "example.__main__:main"
+
+[dependency-groups]
+dev = [
+  # Added with `uv add --dev ruff pyright pytest pytest-cov`; uv records the versions.
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# --- Lint and format -------------------------------------------------------
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "C4", "SIM",
+  "S", "ASYNC", "DTZ", "BLE", "T20", "RUF", "PT",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+# --- Types -------------------------------------------------------------------
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+
+# --- Tests -------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+filterwarnings = ["error"]
+# asyncio_mode = "auto"   # uncomment when pytest-asyncio is installed
+
+[tool.coverage.run]
+source = ["example"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

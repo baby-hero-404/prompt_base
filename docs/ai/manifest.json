@@ -1,14 +1,14 @@
 {
   "project": "prompt_base",
-  "lastScanned": "2026-11-16T14:31:11+07:00",
+  "lastScanned": "2026-12-01T00:19:18+07:00",
   "checksums": {
-    "ARCHITECTURE.md": "a432c5b7f286d3a6e1ca5ee285aca065403ee6ac4b0e4af349452f848c4f2448",
-    "README.md": "3aca8f760f39a83782bdefaf3468ca10e08e024351baa8c9c9799f32af1d6919",
+    "ARCHITECTURE.md": "37a0b00fe11dd78bedcf179526deaf4b75a72915413179e0bf42bad4e0f18e53",
+    "README.md": "57d3cd8b47e5e17ead1d842e06104ae03e097c65bf642ec722e76c85f2cc43c2",
     "CLAUDE.md": "3576715c5f64452657a211b827483119e3d74bb23b2f34c0c3b28a80eb797f90",
     "GEMINI.md": "a8275c41f251fc6f6a662f74e686e16a699f477d4869594ffbadf5b8c95b3c37",
     "AGENTS.md": "3b2fd988645c0569281a13669f3041449788dcad5b2fdae1c7e33f45b8a03a4b",
-    "registry.min.json": "67ea6b99126126b4c361a107d1c52cb66737f1e352b84fed41bc04cd9472847b",
-    "Makefile": "905aab65f84eb8e133832e807c11235ab95451b294cd66aa73354f18633c3931",
+    "registry.min.json": "97958741643f51eb06a11ef7346d322a9aed5d2862f74e716925450e75124008",
+    "Makefile": "155a16bc1e4331a868f965ac0f6bce4ccd67e350ee8eeb856fae534df0ed9b53",
     "install.manifest.json": "168ec418c896cbaeb35442223e02146c2f12b336735dc2406f5667fcba0ba0d8",
     "settings.json": "51ddb6d9dfd0c46b6cb4b4913407728875b1da3c4aadf8cf70f0f684cd79d658"
   },

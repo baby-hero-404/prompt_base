@@ -9,6 +9,7 @@ audit:
 test:
 	@python3 scripts/test_integration.py
 	@python3 scripts/test_golden_eval.py
+	@python3 -m unittest discover -s tests/skills -p "test_*.py"
 
 # Fast gate used by the Stop hook (R11): structure audit & memory freshness (< 2s, low RAM)
 verify-fast: audit memory-stale

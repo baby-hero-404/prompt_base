@@ -1,6 +1,8 @@
 # Developer Guide: Adding a New Skill
 
 > Step-by-step guide for contributors who want to add a new skill to Prompt Base.
+>
+> Working with an agent? Run `/build-skill <topic>`: it researches existing skills and official docs, writes a discovery report in `docs/discovery/`, agrees decisions with you, then scaffolds and verifies the skill. `/create-skill` only scaffolds.
 
 ---
 

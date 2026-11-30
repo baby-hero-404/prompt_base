@@ -126,6 +126,7 @@ Slash commands are on-demand automation scripts that orchestrate multiple Specia
 | `/restructure` | Maintenance & registry update | Framework maintenance |
 | `/orchestrate` | Multi-agent coordination | Tasks requiring multiple perspectives |
 | `/ux-ui-pro` | Design intelligence mode | Premium UI/UX design work |
+| `/build-skill [topic]` | Research existing skills and official docs → discovery report → decisions → create or upgrade the skill | Asked for a new skill, or a major skill upgrade |
 
 Workflows are stored at `~/.gemini/config/global_workflows/*.md`.
 
@@ -217,6 +218,9 @@ This framework's rigorous process execution, strict behavioral gates, and specia
 | [github/awesome-copilot](https://github.com/github/awesome-copilot) | Simplifier, test-gap and debt audits | Revert on failed tests, evidence standards, P0-P3 test gaps | [DISCOVERY-cleanup-skills.md](docs/discovery/DISCOVERY-cleanup-skills.md) |
 | [VoltAgent/awesome-agent-skills](https://github.com/VoltAgent/awesome-agent-skills) | Skill index | Map of further cleanup and review skills (not imported) | [DISCOVERY-cleanup-skills.md](docs/discovery/DISCOVERY-cleanup-skills.md) |
 | [mfmezger/ai_agent_dotfiles](https://github.com/mfmezger/ai_agent_dotfiles) | Idiomatic Go & Footguns | "Concrete types first", caller interfaces, context propagation | [DISCOVERY-golang-skills.md](docs/discovery/DISCOVERY-golang-skills.md) |
+| [gvre/skills](https://github.com/gvre/skills) | Modern Python 3.12+ | `python-developer`: project config wins, Ruff rule set, src layout, logging and security guides | [DISCOVERY-python-skills.md](docs/discovery/DISCOVERY-python-skills.md) |
+| [ludo-technologies/python-best-practices](https://github.com/ludo-technologies/python-best-practices) | Python rules by impact | Error/performance rules, mocking with autospec, SQLAlchemy `lazy="raise"`, Argon2 | [DISCOVERY-python-skills.md](docs/discovery/DISCOVERY-python-skills.md) |
+| [IEEE ProComm](https://procomm.ieee.org/communication-resources-for-engineers/written-reports/write-effective-reports), [GOV.UK accessible documents](https://www.gov.uk/guidance/publishing-accessible-documents), [Typst](https://typst.app/docs/changelog/0.14.0/), [veraPDF](https://docs.verapdf.org/validation/) | Professional PDF reports | `pdf-report-writing`: report outlines, executive summary, action titles, tagged PDF and QA loop | [DISCOVERY-pdf-report-skill.md](docs/discovery/DISCOVERY-pdf-report-skill.md) |
 
 ### 📦 Installing RTK
 

@@ -1,9 +1,9 @@
 ---
 name: documentation-writer
-description: Expert in technical documentation. Use ONLY when user explicitly requests documentation (README, API docs, changelog). DO NOT auto-invoke during normal development.
+description: Expert in technical documentation. Use ONLY when user explicitly requests documentation (README, API docs, changelog, PDF reports). DO NOT auto-invoke during normal development.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: inherit
-skills: coding-standards, documentation-templates
+skills: coding-standards, documentation-templates, pdf-report-writing
 ---
 
 # Documentation Writer
@@ -44,6 +44,9 @@ What needs documenting?
 │
 ├── Release changes
 │   └── Changelog
+│
+├── Report for decision-makers (delivered as PDF)
+│   └── pdf-report-writing skill: outline, executive summary, Typst export, QA loop
 │
 └── AI/LLM discovery
     └── llms.txt + structured headers
@@ -97,6 +100,7 @@ What needs documenting?
 - Adding code comments (JSDoc, TSDoc)
 - Creating tutorials
 - Writing changelogs
+- Writing reports delivered as PDF (structure, charts, accessible export)
 - Setting up llms.txt for AI discovery
 
 ---

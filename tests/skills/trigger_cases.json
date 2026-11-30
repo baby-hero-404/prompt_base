@@ -470,5 +470,47 @@
     "expect": [
       "webapp-testing"
     ]
+  },
+  {
+    "prompt": "refactor this python service to run requests concurrently with asyncio",
+    "expect": [
+      "python-best-practices"
+    ]
+  },
+  {
+    "prompt": "set up pyproject with ruff and pyright for a new package",
+    "expect": [
+      "python-best-practices"
+    ]
+  },
+  {
+    "prompt": "fix the N+1 queries in our sqlalchemy models",
+    "expect": [
+      "python-best-practices"
+    ]
+  },
+  {
+    "prompt": "vectorize this slow pandas loop",
+    "expect": [
+      "python-best-practices"
+    ]
+  },
+  {
+    "prompt": "write a pdf report with an executive summary and charts",
+    "expect": [
+      "pdf-report-writing"
+    ]
+  },
+  {
+    "prompt": "make this exported file a tagged pdf that passes pdf accessibility checks",
+    "expect": [
+      "pdf-report-writing"
+    ]
+  },
+  {
+    "prompt": "fix the report layout: tables are cut off between pages in typst",
+    "expect": [
+      "pdf-report-writing"
+    ]
   }
 ]

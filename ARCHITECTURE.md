@@ -7,8 +7,8 @@ Prompt Base is a **global-only** modular framework installed in `~/.gemini`, `~/
 | Component | Count | Purpose |
 |-----------|-------|---------|
 | **Rules** | 1 file | Persistent behavior (`GEMINI.md`, `CLAUDE.md`, or `AGENTS.md`) |
-| **Workflows** | 18 | On-demand slash command procedures |
-| **Skills** | 63 | Auto-triggered knowledge modules |
+| **Workflows** | 19 | On-demand slash command procedures |
+| **Skills** | 64 | Auto-triggered knowledge modules |
 | **Agents** | 14 | Specialist AI personas |
 
 ---
@@ -120,7 +120,7 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 
 ---
 
-## 🧠 Skills (63)
+## 🧠 Skills (64)
 
 ### Core
 
@@ -140,9 +140,9 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 | Category    | Skills                                                                              |
 | ----------- | ----------------------------------------------------------------------------------- |
 | **Web**     | `react-patterns`, `nextjs-best-practices`, `tailwind-patterns`, `typescript-expert` |
-| **Backend** | `nodejs-best-practices`, `python-patterns`, `prisma-expert`, `nestjs-expert`, `golang-best-practices`, `api-patterns` |
+| **Backend** | `nodejs-best-practices`, `python-best-practices`, `prisma-expert`, `nestjs-expert`, `golang-best-practices`, `api-patterns` |
 | **Mobile**  | `mobile-design`, `flutter-best-practices`, `flutter-flame-games`                    |
-| **Other**   | `database-design`, `docker-expert`, `game-development`, `ux-ui-pro-max`, `mcp-builder`, `jupyter-notebooks`, `app-builder`, `stitch-prompt-gen` |
+| **Other**   | `database-design`, `docker-expert`, `game-development`, `ux-ui-pro-max`, `mcp-builder`, `jupyter-notebooks`, `app-builder`, `stitch-prompt-gen`, `pdf-report-writing` |
 
 ### Process
 
@@ -157,7 +157,7 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 
 ---
 
-## 🔄 Workflows (18)
+## 🔄 Workflows (19)
 
 | Command         | Description                   |
 | --------------- | ----------------------------- |
@@ -178,6 +178,7 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 | `/review`       | Pre-commit audit              |
 | `/cleanup`      | Post-task cleanup or repo sweep |
 | `/create-skill` | Scaffold a new skill          |
+| `/build-skill`  | Research → discovery → new or upgraded skill |
 | `/ux-ui-pro`    | Design intelligence           |
 
 ---
@@ -291,8 +292,8 @@ Create SKILL.md → Register in registry.min.json → make audit
 | Metric              | Value |
 | ------------------- | ----- |
 | **Total Agents**    | 14    |
-| **Total Skills**    | 63    |
-| **Total Workflows** | 18    |
+| **Total Skills**    | 64    |
+| **Total Workflows** | 19    |
 
 ---
 

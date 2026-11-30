@@ -59,7 +59,7 @@ def extract_references():
             # skill (not one file per header) — a handful of small files each
             # holding a coherent chunk of content, matching how reference docs
             # are written by hand elsewhere in this repo (e.g. typescript-expert,
-            # python-patterns), instead of a pile of near-empty fragments.
+            # python-best-practices), instead of a pile of near-empty fragments.
             extracted = []  # list of (title, content_lines), in original order
             while len(kept_lines) + sum(len(s[1]) for s in sections) > 130 and len(sections) > 2:
                 header, content = sections.pop()
