@@ -8,8 +8,8 @@ Prompt Base is a **global-only** modular framework installed in `~/.gemini`, `~/
 |-----------|-------|---------|
 | **Rules** | 1 file | Persistent behavior (`GEMINI.md`, `CLAUDE.md`, or `AGENTS.md`) |
 | **Workflows** | 19 | On-demand slash command procedures |
-| **Skills** | 64 | Auto-triggered knowledge modules |
-| **Agents** | 14 | Specialist AI personas |
+| **Skills** | 45 | Auto-triggered knowledge modules |
+| **Agents** | 5 | Specialist AI personas |
 
 ---
 
@@ -47,8 +47,8 @@ All documentation uses `{FRAMEWORK_ROOT}` as a placeholder that resolves to `~/.
 ├── ARCHITECTURE.md                        ← This file
 ├── registry.min.json                      ← Unified metadata index
 │
-├── agents/                                ← 14 Specialist Agent definitions
-│   ├── orchestrator.md
+├── agents/                                ← 5 Specialist Agent definitions
+│   ├── project-planner.md
 │   ├── frontend-specialist.md
 │   ├── backend-specialist.md
 │   └── ...
@@ -108,30 +108,27 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 
 ---
 
-## 🤖 Agents (14)
+## 🤖 Agents (5)
 
-| Category            | Agents                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------- |
-| **Core**            | `orchestrator`, `project-planner`, `explorer-agent`                                                |
-| **Dev**             | `frontend-specialist`, `backend-specialist`, `mobile-developer`                                    |
-| **Quality**         | `test-engineer`, `debugger`, `performance-optimizer`, `documentation-writer`                       |
-| **Infra/Sec**       | `devops-engineer`, `security-auditor`, `database-architect`                                        |
-| **Growth & Search** | `seo-specialist`                                                                                   |
+| Category    | Agents                                                                 |
+| ----------- | ---------------------------------------------------------------------- |
+| **Plan**    | `project-planner` (used by `/create`, `/orchestrate`)                  |
+| **Dev**     | `frontend-specialist`, `backend-specialist`, `database-architect`      |
+| **Quality** | `debugger`                                                             |
+
+Unused agents are archived in `archive/agents/` (`make agent-archive` / `make agent-restore`); see Lifecycle below.
 
 ---
 
-## 🧠 Skills (64)
+## 🧠 Skills (45)
 
 ### Core
 
 | Skill                | Description               |
 | -------------------- | ------------------------- |
 | `coding-standards`         | Coding standards          |
-| `brainstorming`      | Socratic discovery        |
 | `plan-writing`       | Task breakdown            |
 | `architecture`       | System design             |
-| `behavioral-modes`   | Operational personas      |
-| `parallel-agents`    | Multi-perspective analysis|
 | `explore-codebase`   | Learn from an unfamiliar codebase |
 | `project-memory`     | Persistent project memory and ADRs |
 
@@ -139,20 +136,20 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 
 | Category    | Skills                                                                              |
 | ----------- | ----------------------------------------------------------------------------------- |
-| **Web**     | `react-patterns`, `nextjs-best-practices`, `tailwind-patterns`, `typescript-expert` |
-| **Backend** | `nodejs-best-practices`, `python-best-practices`, `prisma-expert`, `nestjs-expert`, `golang-best-practices`, `api-patterns` |
+| **Web**     | `react-patterns`, `nextjs-best-practices` |
+| **Backend** | `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`, `api-patterns` |
 | **Mobile**  | `mobile-design`, `flutter-best-practices`, `flutter-flame-games`                    |
-| **Other**   | `database-design`, `docker-expert`, `game-development`, `ux-ui-pro-max`, `mcp-builder`, `jupyter-notebooks`, `app-builder`, `stitch-prompt-gen`, `pdf-report-writing` |
+| **Other**   | `database-design`, `game-development`, `ux-ui-pro-max`, `jupyter-notebooks`, `app-builder`, `stitch-prompt-gen`, `pdf-report-writing` |
 
 ### Process
 
 | Category    | Skills                                                                              |
 | ----------- | ----------------------------------------------------------------------------------- |
 | **Testing** | `testing-patterns`, `tdd-workflow`, `webapp-testing`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
-| **Security**| `vulnerability-scanner`, `red-team-operations`                           |
-| **Growth**  | `seo-fundamentals`, `geo-fundamentals`                                              |
-| **Ops**     | `deployment-procedures`, `server-management`, `bash-linux`, `powershell-windows`    |
-| **Meta & Dev**| `documentation-templates`, `i18n-localization`, `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `readme-generator`, `code-graph-analysis`, `performance-profiling`, `systematic-debugging`, `makefile-standards`, `rtk-token-killer`, `tech-research-framework`, `antigravity-ops` |
+| **Security**| `vulnerability-scanner`                           |
+| **Growth**  | `geo-fundamentals`                                              |
+| **Ops**     | `deployment-procedures`    |
+| **Meta & Dev**| `documentation-templates`, `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `systematic-debugging`, `makefile-standards`, `antigravity-ops` |
 | **Cleanup**   | `codebase-cleanup` (repo-wide sweep), `code-cleanup`, `code-simplifier`, `dead-code-removal`, `code-review` (final diff), `architecture-audit`, `test-hygiene` |
 
 ---
@@ -291,8 +288,8 @@ Create SKILL.md → Register in registry.min.json → make audit
 
 | Metric              | Value |
 | ------------------- | ----- |
-| **Total Agents**    | 14    |
-| **Total Skills**    | 64    |
+| **Total Agents**    | 5     |
+| **Total Skills**    | 45    |
 | **Total Workflows** | 19    |
 
 ---
@@ -310,6 +307,7 @@ Create SKILL.md → Register in registry.min.json → make audit
 | `CLAUDE.md` | `GEMINI.md` | Same rules; only install paths differ. Edit both together. |
 | `docs/ai/manifest.json` | `tools/memory_stale.py`, `global_workflows/init-memory.md`, `global_workflows/init-context.md`, `global_workflows/status.md` | Staleness check reads/writes this file. |
 | `skills/code-cleanup/`, `code-simplifier/`, `dead-code-removal/`, `code-review/`, `architecture-audit/`, `test-hygiene/`, `codebase-cleanup/` | `global_workflows/cleanup.md`, `skills/coding-standards/SKILL.md` | One owner per topic and the shared change-set definition; change them together. |
+| `scripts/skill_usage.py` | `scripts/skill_lint.py`, `scripts/skill_archive.py`, `install.manifest.json` (`archive/` excluded) | Lint and archive reuse its review-date and dependency logic; archived skills must never be installed. |
 | `settings.json` (UserPromptSubmit) | `tools/memory_invariants.py`, `tools/memory_recall.py`, `tools/pb_trust.py` | Two hooks share the event; keep paths in sync. |
 
 ---
@@ -320,9 +318,8 @@ Create SKILL.md → Register in registry.min.json → make audit
 | ----------- | --------------------- | -------------- |
 | Web App     | `frontend-specialist` | UI/UX & Growth |
 | API         | `backend-specialist`  | API & Logic    |
-| Discovery   | `orchestrator`        | Orchestration  |
-| Efficiency  | `orchestrator`        | Orchestration  |
-| Quality     | `test-engineer`       | Quality        |
+| Data        | `database-architect`  | Schema & Queries |
+| Bugs        | `debugger`            | Quality        |
 
 ## Skill Quality Gates
 
@@ -334,3 +331,7 @@ Prompt Base implements a 5-Tier Verification Pipeline for skills:
 5. **Tier 4 (Journal)**: Human-in-the-loop rollback tracking (`docs/reports/skill-feedback.md`)
 
 Workflow: Edit -> `make skill-check` -> `make skill-eval` -> Merge -> Journal.
+
+Archived skills (not installed, restorable): see `archive/skills/`.
+
+Lifecycle: `make skill-usage` reports loads per agent, token cost, review age (`reviewed:` frontmatter, else last git change) and dependencies, and recommends KEEP / NEW / SLIM / REVIEW / UNUSED-DEPENDED / ARCHIVE. `make skill-archive SKILL=<name>` moves an unused skill to `archive/skills/` (not installed, not registered); `make skill-restore` brings it back for a `/build-skill` refresh. `skill_lint.py` warns when a skill has not been reviewed for 180 days.

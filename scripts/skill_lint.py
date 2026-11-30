@@ -2,9 +2,13 @@
 import sys
 import json
 import yaml
+from datetime import date
 from pathlib import Path
 
+from skill_usage import review_date
+
 KNOWN_TOOLS = {"Read", "Write", "Edit", "Glob", "Grep", "Bash", "Agent", "RunCommand", "CreateFile"}
+STALE_DAYS = 180  # same default as skill_usage.py --stale-days
 
 def lint_skill(skill_dir, registry_data, pre_gen=False):
     errors = []
@@ -57,7 +61,17 @@ def lint_skill(skill_dir, registry_data, pre_gen=False):
         errors.append(f"Body > 300 lines ({len(lines)}) in {skill_dir.name}")
     elif len(lines) > 150:
         warnings.append(f"Body > 150 lines ({len(lines)}) in {skill_dir.name}")
-        
+
+    try:
+        reviewed = review_date(skill_dir, skill_dir.parent.parent)
+    except ValueError:
+        errors.append(f"'reviewed' must be a YYYY-MM-DD date in {skill_dir.name}")
+    else:
+        age = (date.today() - reviewed).days
+        if age > STALE_DAYS:
+            warnings.append(f"Not reviewed for {age} days (since {reviewed}) in {skill_dir.name}: "
+                            "refresh with /build-skill, then set reviewed:")
+
     if not pre_gen:
         found = False
         for skill in registry_data.get('skills', []):

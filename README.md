@@ -95,12 +95,12 @@ Rules are defined in `~/.gemini/GEMINI.md` and apply to **every** conversation a
 
 ### 2. Skills (Auto-Triggered)
 
-You don't need to manually load skills. Simply describe what you want to do, and the orchestrator will activate the relevant skill based on your intent.
+You don't need to manually load skills. Simply describe what you want to do, and the agent will activate the relevant skill based on your intent.
 
 - **Trigger**: Use keywords like "design", "build", "fix", "analyze", or specific tech stacks like "React" or "Python".
 - **Example**: "I need to design a landing page" → Triggers `ux-ui-pro-max`
-- **Example**: "Refactor this API for performance" → Triggers `backend-specialist` + `performance-optimizer`
-- **Example**: "Write unit tests for this module" → Triggers `test-engineer` + `testing-patterns`
+- **Example**: "Refactor this Python API" → Triggers `python-best-practices`
+- **Example**: "Write unit tests for this module" → Triggers `testing-patterns`
 
 Skills are stored at `~/.gemini/config/skills/*/SKILL.md`.
 
@@ -174,6 +174,8 @@ Skills are modular knowledge packages that the AI loads on-demand based on user 
 4. **Evaluate (Optional):** Run `make skill-eval SKILL=<name>` to run an LLM-as-judge regression test if your skill has `eval: required`. 
    *(Note: requires `GEMINI_API_KEY` in your `.env` file. You can also override the default model by setting `GEMINI_MODEL="gemini-2.0-flash"`).*
 
+5. **Keep the set lean:** Run `make skill-usage` to see which skills are actually loaded (Claude Code, Codex, Antigravity logs), what each costs in tokens, and which to keep, refresh, slim or archive. Archive unused ones with `make skill-archive SKILL=<name>`; bring one back with `make skill-restore SKILL=<name>`, then refresh it with `/build-skill`.
+
 👉 For full instructions, templates, and best practices, refer to the detailed [**Skills Guide**](docs/skills-guide.md).
 
 ---
@@ -193,7 +195,7 @@ Skills are modular knowledge packages that the AI loads on-demand based on user 
 This framework's rigorous process execution, strict behavioral gates, and specialized domain skills are inspired by and adapted from leading open-source projects and engineering doctrines:
 
 - **Core Methodology & Socratic Gates**: Adapted from **[obra/superpowers](https://github.com/obra/superpowers)** (TDD, systematic debugging, planning, and multi-agent coordination).
-- **Token Efficiency & JIT Protocols**: Adapted from **[JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)** (terse output compression, dynamic section-level context filtering) and **[rtk-ai/rtk](https://github.com/rtk-ai/rtk)** (`rtk-token-killer` terminal output compression).
+- **Token Efficiency & JIT Protocols**: Adapted from **[JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)** (terse output compression, dynamic section-level context filtering) and **[rtk-ai/rtk](https://github.com/rtk-ai/rtk)** (terminal output compression; the `rtk-token-killer` skill is archived in `archive/skills/`).
 - **Design Intelligence & Craft Rules**: Adapted from **[OpenDesign](https://github.com/nexu-io/open-design)** (`taste-skill`, universal craft rules for typography/color/motion, and 151 portable design systems).
 - **Next.js & React 19 Best Practices**: Adapted from **[vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills)** (70 atomic performance rules, eliminating waterfalls, server actions security, `after()` API) and **[gohypergiant/agent-skills](https://github.com/gohypergiant/agent-skills)** (`accelint-react-best-practices`, "NEVER Do React" anti-patterns catalog, React Compiler gating).
 - **Flutter & Mobile Architecture**: Adapted from Google's **[flutter/agent-plugins](https://github.com/flutter/agent-plugins)** (layout constraint diagnostics, task verification loops) and **[Mauriciog87/flutter-agent-skill](https://github.com/Mauriciog87/flutter-agent-skill)** (Three-Layer MVVM architecture, Riverpod/BLoC state matrix, memory disposal lifecycle, and Flame 2D game development).
@@ -206,7 +208,7 @@ This framework's rigorous process execution, strict behavioral gates, and specia
 |---|---|---|---|
 | [obra/superpowers](https://github.com/obra/superpowers) | Methodology & Workflows | TDD, planning, systematic debugging, behavioral gates | — |
 | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Token Compression | Terse mode, JIT v2 markdown section filtering | [DISCOVERY-caveman.md](docs/discovery/DISCOVERY-caveman.md) |
-| [rtk-ai/rtk](https://github.com/rtk-ai/rtk) | Terminal Token Reduction | Command output filtering via `rtk-token-killer` | — |
+| [rtk-ai/rtk](https://github.com/rtk-ai/rtk) | Terminal Token Reduction | Command output filtering (`rtk-token-killer`, archived 2026-12-01) | — |
 | [nexu-io/open-design](https://github.com/nexu-io/open-design) | Design Systems & UI Craft | `ux-ui-pro-max`, anti-slop rules, design dials, tokens | [DISCOVERY-open-design-ui.md](docs/discovery/DISCOVERY-open-design-ui.md) |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Next.js 15+ & React Performance | 70 atomic rules, eliminating waterfalls, server actions auth, `after()` | [DISCOVERY-nextjs-agent-skills.md](docs/discovery/DISCOVERY-nextjs-agent-skills.md) |
 | [gohypergiant/agent-skills](https://github.com/gohypergiant/agent-skills) | React 19 Defensiveness | "NEVER Do React" catalog, React Compiler gating | [DISCOVERY-nextjs-agent-skills.md](docs/discovery/DISCOVERY-nextjs-agent-skills.md) |

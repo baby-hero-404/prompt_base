@@ -37,7 +37,7 @@
 
 - `fmt` — auto-format (khác `lint`, lint chỉ check không sửa).
 - `dev` — chạy ở local dev mode (hot reload/watch).
-- `audit` — security/dependency audit (map tới `security-auditor` agent khi cần).
+- `audit` — security/dependency audit.
 
 ---
 

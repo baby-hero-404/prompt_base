@@ -18,7 +18,8 @@ Never write skill files before Phase 4 is done. Phases 0–3 are read-only, apar
 ## Phase 0: Scope (no files yet)
 1. Name the topic and the skill's job in one sentence.
 2. Grep `registry.min.json` for overlapping skills and agents (do not read it whole).
-3. Decide **NEW** (nothing covers it) or **UPGRADE** (an existing skill covers most of it). Prefer UPGRADE over a near-duplicate skill. Say which and why.
+3. Check `archive/skills/` too. An archived match is restored with `make skill-restore SKILL=<name>` and handled as UPGRADE: it was archived because nobody used it, so re-research it rather than trusting it.
+4. Decide **NEW** (nothing covers it) or **UPGRADE** (an existing skill covers most of it). Prefer UPGRADE over a near-duplicate skill. Say which and why.
 
 ## Phase 1: Inventory inside the repo
 1. Read the overlapping skill(s) in full, plus the closest well-built skill as the shape to copy (for language skills: `skills/golang-best-practices/SKILL.md`).
@@ -68,7 +69,7 @@ Create the OpenSpec set at `docs/openspecs/<skill>-<new|enhance>/`: `proposal.md
 
 ## Phase 7: Write the content
 SKILL.md (body at most 150 lines), in this order:
-1. Frontmatter: `description` with "Use when ..." and "Triggers on ..." (specific keywords, no short or generic words, no collisions); `allowed-tools` (add Bash if the skill runs tools); `references:` list.
+1. Frontmatter: `description` with "Use when ..." and "Triggers on ..." (specific keywords, no short or generic words, no collisions); `allowed-tools` (add Bash if the skill runs tools); `reviewed:` today's date (the research in Phase 2 is the review); `references:` list.
 2. One-line philosophy.
 3. **Step 0**: read the project's own config first; project config beats skill defaults; ask before adding dependencies.
 4. **NEVER Do**: the footguns catalog, with linter rule IDs.

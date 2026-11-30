@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "add tailwind styling",
+    "expect": [
+      "tailwind-patterns"
+    ]
+  },
+  {
+    "prompt": "use css grid",
+    "expect": [
+      "tailwind-patterns"
+    ]
+  }
+]

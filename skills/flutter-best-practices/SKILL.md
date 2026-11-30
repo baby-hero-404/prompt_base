@@ -106,5 +106,4 @@ For any new feature:
 
 - `references/layout-and-constraints.md` for the error-signature table.
 - mobile-design skill for touch targets, platform conventions, and its Flutter performance notes.
-- mobile-developer agent for end-to-end mobile delivery.
 - testing-patterns skill for generic test structure and mocking strategy.

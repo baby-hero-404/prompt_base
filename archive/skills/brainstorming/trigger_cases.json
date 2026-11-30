@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "let's brainstorm some ideas",
+    "expect": [
+      "brainstorming"
+    ]
+  },
+  {
+    "prompt": "help me with some creative ideas",
+    "expect": [
+      "brainstorming"
+    ]
+  }
+]

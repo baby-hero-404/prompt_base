@@ -25,18 +25,6 @@
     ]
   },
   {
-    "prompt": "let's brainstorm some ideas",
-    "expect": [
-      "brainstorming"
-    ]
-  },
-  {
-    "prompt": "help me with some creative ideas",
-    "expect": [
-      "brainstorming"
-    ]
-  },
-  {
     "prompt": "lint the code",
     "expect": [
       "lint-and-validate"
@@ -58,18 +46,6 @@
     "prompt": "let's document the adr",
     "expect": [
       "architecture"
-    ]
-  },
-  {
-    "prompt": "run concurrent tasks",
-    "expect": [
-      "parallel-agents"
-    ]
-  },
-  {
-    "prompt": "execute this in parallel",
-    "expect": [
-      "parallel-agents"
     ]
   },
   {
@@ -109,18 +85,6 @@
     ]
   },
   {
-    "prompt": "setup docker compose",
-    "expect": [
-      "docker-expert"
-    ]
-  },
-  {
-    "prompt": "build a container",
-    "expect": [
-      "docker-expert"
-    ]
-  },
-  {
     "prompt": "node.js backend setup",
     "expect": [
       "nodejs-best-practices"
@@ -142,42 +106,6 @@
     "prompt": "use react hooks",
     "expect": [
       "react-patterns"
-    ]
-  },
-  {
-    "prompt": "add tailwind styling",
-    "expect": [
-      "tailwind-patterns"
-    ]
-  },
-  {
-    "prompt": "use css grid",
-    "expect": [
-      "tailwind-patterns"
-    ]
-  },
-  {
-    "prompt": "configure tsconfig",
-    "expect": [
-      "typescript-expert"
-    ]
-  },
-  {
-    "prompt": "add typescript types",
-    "expect": [
-      "typescript-expert"
-    ]
-  },
-  {
-    "prompt": "optimize seo",
-    "expect": [
-      "seo-fundamentals"
-    ]
-  },
-  {
-    "prompt": "improve core web vitals",
-    "expect": [
-      "seo-fundamentals"
     ]
   },
   {
@@ -223,12 +151,6 @@
   {
     "prompt": "how to boil an egg",
     "expect": []
-  },
-  {
-    "prompt": "optimize shell command context using rtk",
-    "expect": [
-      "rtk-token-killer"
-    ]
   },
   {
     "prompt": "Can you standardize our Makefile targets?",

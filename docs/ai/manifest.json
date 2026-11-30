@@ -1,15 +1,15 @@
 {
   "project": "prompt_base",
-  "lastScanned": "2026-12-01T00:19:18+07:00",
+  "lastScanned": "2026-12-01T01:18:58+07:00",
   "checksums": {
-    "ARCHITECTURE.md": "37a0b00fe11dd78bedcf179526deaf4b75a72915413179e0bf42bad4e0f18e53",
-    "README.md": "57d3cd8b47e5e17ead1d842e06104ae03e097c65bf642ec722e76c85f2cc43c2",
-    "CLAUDE.md": "3576715c5f64452657a211b827483119e3d74bb23b2f34c0c3b28a80eb797f90",
-    "GEMINI.md": "a8275c41f251fc6f6a662f74e686e16a699f477d4869594ffbadf5b8c95b3c37",
-    "AGENTS.md": "3b2fd988645c0569281a13669f3041449788dcad5b2fdae1c7e33f45b8a03a4b",
-    "registry.min.json": "97958741643f51eb06a11ef7346d322a9aed5d2862f74e716925450e75124008",
-    "Makefile": "155a16bc1e4331a868f965ac0f6bce4ccd67e350ee8eeb856fae534df0ed9b53",
-    "install.manifest.json": "168ec418c896cbaeb35442223e02146c2f12b336735dc2406f5667fcba0ba0d8",
+    "ARCHITECTURE.md": "3ffbfdc4b96d2969a8fca1cc4af122c3d9babd099af60a41d1e7ff6ea975f593",
+    "README.md": "ca603e57426e04604d4da59a4f233262d51661d15cc63db1d16cc0fc2fa34d6e",
+    "CLAUDE.md": "29dbf71c6a0cb193d39c9b2431d5571917fb4c80afea6d7ba32acb66cdaf32cf",
+    "GEMINI.md": "742831827b767a1bcd36b604221f250b2979b38e695c8ffe9447526399d0f0b5",
+    "AGENTS.md": "b299902d43e198b5ad53043c1738a66d95e6f448dc477e3f5f7eb16662baaa7f",
+    "registry.min.json": "5119bcf5e7e3bf096966b7ba350c75674350d3cca349483c482e483a29a7ee13",
+    "Makefile": "4fb8a2ec0b85d4c0b7f2ba937554f9dc0ee9ad054b037e1026e23384bf8b5cc4",
+    "install.manifest.json": "0a5f27f0ae0b9aa44208c612c3b0613021e3934c42a2e02ddd7cc3ba7fe728d6",
     "settings.json": "51ddb6d9dfd0c46b6cb4b4913407728875b1da3c4aadf8cf70f0f684cd79d658"
   },
   "autoRefreshTriggers": [

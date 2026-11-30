@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "setup docker compose",
+    "expect": [
+      "docker-expert"
+    ]
+  },
+  {
+    "prompt": "build a container",
+    "expect": [
+      "docker-expert"
+    ]
+  }
+]

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import json
+from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from generate_registry import build_registry
@@ -15,6 +16,7 @@ SKILL_TEMPLATE = """---
 name: {name}
 description: "{description}"
 allowed-tools: Read, Write, Edit, Glob, Grep{eval_line}
+reviewed: {reviewed}
 ---
 
 # {title}
@@ -89,7 +91,8 @@ def main():
     description = args.description or f"TODO: describe when to use {slug}. Triggers on: keyword."
     title = slug.replace("-", " ").title()
     eval_line = "\neval: required" if args.eval else ""
-    content = SKILL_TEMPLATE.format(name=slug, description=description, title=title, eval_line=eval_line)
+    content = SKILL_TEMPLATE.format(name=slug, description=description, title=title, eval_line=eval_line,
+                                    reviewed=date.today().isoformat())
 
     if args.dry_run:
         print(f"[dry-run] Would create {skill_dir}/SKILL.md:\n{content}")

@@ -209,6 +209,13 @@ This compares the `HEAD` version vs your changes against predefined golden tasks
 
 If changes are successful and verified, merge them. Record any significant evaluation outcomes or rollbacks in `docs/reports/skill-feedback.md`.
 
+### Step 10: Keep it used and current
+
+- Set `reviewed: YYYY-MM-DD` in the frontmatter whenever the content is checked against current sources (the scaffolder fills it in). Without it, the last git change counts. `make skill-check` warns after 180 days.
+- `make skill-usage [DAYS=90]` writes `docs/reports/skill-usage-<date>.md` (local, gitignored): loads per agent, token cost, review age, who references the skill, and a recommendation. It counts only names, numbers and dates from the logs.
+- Unused for the whole window and referenced by nothing: `make skill-archive SKILL=<name>` (add `DROP_AGENT_REFS=1` to remove it from agents' `skills:` lists). Its trigger cases move with it.
+- Needed again: `make skill-restore SKILL=<name>`, then `/build-skill` to refresh it before use: an archived skill was not maintained.
+
 ---
 
 ## 📐 SKILL.md Writing Guidelines
@@ -364,7 +371,7 @@ Expected output:
 
 ### My skill isn't being triggered — what's wrong?
 
-Check your `description` field in SKILL.md. It must contain the **keywords** users would naturally use. The orchestrator matches user intent against skill descriptions.
+Check your `description` field in SKILL.md. It must contain the **keywords** users would naturally use. The agent matches user intent against skill descriptions.
 
 ### Can I have sub-files in my skill?
 

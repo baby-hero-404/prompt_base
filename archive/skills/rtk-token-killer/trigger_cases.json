@@ -1,0 +1,8 @@
+[
+  {
+    "prompt": "optimize shell command context using rtk",
+    "expect": [
+      "rtk-token-killer"
+    ]
+  }
+]

@@ -5,58 +5,33 @@ description: "Use when generating UI/UX designs, choosing color palettes, typogr
 
 # UX/UI Pro Max - Design Intelligence
 
-Comprehensive design guide for web and mobile applications. Contains 50+ styles, 97 color palettes, 57 font pairings, 99 UX guidelines, and 25 chart types across 9 technology stacks. Searchable database with priority-based recommendations. Enhanced with anti-AI-slop rules, brief inference workflow, and research-grounded craft rules.
+Design guide for web and mobile UI: 50+ styles, 97 palettes, 57 font pairings, 99 UX guidelines, 25 chart types across 9 stacks, a searchable database, and anti-AI-slop craft rules.
 
-## When to Apply
-
-Reference these guidelines when:
-- Designing new UI components or pages
-- Choosing color palettes and typography
-- Reviewing code for UX issues
-- Building landing pages or dashboards
-- Implementing accessibility requirements
-- Redesigning or modernizing existing UIs
+Apply when designing components or pages, choosing palettes and type, building landing pages or dashboards, reviewing UX, meeting accessibility requirements, or redesigning an existing UI.
 
 ---
 
-## 0. Brief Inference (Read the Room Before Anything Else)
+## 0. Brief Inference (before any code)
 
-Before touching code or choosing styles, **infer what the user actually wants**. Most LLM design output is bad because the model jumps to a default aesthetic instead of reading the room.
+Most bad design output comes from jumping to a default aesthetic. Read the room first.
 
-### 0.A Read these signals first
+1. **Signals**: page kind, vibe words, reference links/screenshots, audience, existing brand assets, quiet constraints (accessibility-first, public sector, regulated, children). Constraints override taste; for redesigns, existing assets are the starting material.
+2. **State a one-line Design Read**: **"Reading this as: \<page kind\> for \<audience\>, with a \<vibe\> language, leaning toward \<design system or aesthetic family\>."**
+3. **Ambiguous brief**: ask exactly **one** question, only when the read genuinely diverges. If you can infer confidently, declare the read and proceed.
 
-1. **Page kind** - landing (SaaS / consumer / agency / event), portfolio (dev / designer / studio), redesign (preserve vs overhaul), editorial / blog, dashboard, mobile app
-2. **Vibe words** the user used - "minimalist", "calm", "Linear-style", "Awwwards", "brutalist", "premium consumer", "Apple-y", "playful", "serious B2B", "editorial", "agency-y", "glassy", "dark tech"
-3. **Reference signals** - URLs they linked, screenshots they pasted, products they named, brands they're competing with
-4. **Audience** - B2B procurement panel vs. design-conscious consumer vs. recruiter scanning a portfolio. The audience picks the aesthetic, not your taste.
-5. **Brand assets that already exist** - logo, color, type, photography. For redesigns, these are starting material, not optional input.
-6. **Quiet constraints** - accessibility-first audiences, public-sector, regulated industries, trust-first commerce, kids' products. These constraints OVERRIDE aesthetic preference.
-
-### 0.B Output a one-line "Design Read" before generating
-
-Before any code, state in one line: **"Reading this as: \<page kind\> for \<audience\>, with a \<vibe\> language, leaning toward \<design system or aesthetic family\>."**
-
-Example reads:
-- *"Reading this as: B2B SaaS landing for technical buyers, with a Linear-style minimalist language, leaning toward Tailwind utilities + Geist + restrained motion."*
-- *"Reading this as: solo designer portfolio for hiring managers, with an editorial / kinetic-type language, leaning toward native CSS + scroll-driven animation + custom typography."*
-
-### 0.C If the brief is ambiguous, ask one question, do not guess
-
-Ask exactly **one** clarifying question - never a multi-question dump - and only when the design read genuinely diverges. If you can confidently infer from context, **do not ask**. Just declare the design read and proceed.
+Examples and the full signal list: `references/brief-and-dials.md`.
 
 ---
 
-## 1. Three Dials (Core Configuration)
+## 1. Three Dials
 
-After the design read, set three dials. Every layout, motion, and density decision is gated by these.
+Set after the design read; every layout, motion and density decision follows them.
 
-* **`DESIGN_VARIANCE: 8`** - 1 = Perfect Symmetry, 10 = Artsy Chaos
-* **`MOTION_INTENSITY: 6`** - 1 = Static, 10 = Cinematic / Physics
-* **`VISUAL_DENSITY: 4`** - 1 = Art Gallery / Airy, 10 = Cockpit / Packed Data
+* **`DESIGN_VARIANCE`** - 1 = perfect symmetry, 10 = artsy chaos
+* **`MOTION_INTENSITY`** - 1 = static, 10 = cinematic / physics
+* **`VISUAL_DENSITY`** - 1 = art gallery / airy, 10 = cockpit / packed data
 
-**Baseline:** `8 / 6 / 4`. Use these unless the design read overrides them.
-
-### Dial Inference (design read to dial values)
+**Baseline:** `8 / 6 / 4` unless the design read overrides it.
 
 | Signal | VARIANCE | MOTION | DENSITY |
 |---|---|---|---|
@@ -69,31 +44,11 @@ After the design read, set three dials. Every layout, motion, and density decisi
 | "redesign - preserve" | match existing | +1 | match existing |
 | "redesign - overhaul" | +2 | +2 | match existing |
 
-### Use-Case Presets
-
-| Use case | VARIANCE | MOTION | DENSITY |
-|---|---|---|---|
-| Landing (SaaS, mainstream) | 7 | 6 | 4 |
-| Landing (Agency / creative) | 9 | 8 | 3 |
-| Landing (Premium consumer) | 7 | 6 | 3 |
-| Portfolio (Designer / studio) | 8 | 7 | 3 |
-| Portfolio (Developer) | 6 | 5 | 4 |
-| Dashboard (Analytics / Admin) | 4 | 3 | 8 |
-| Editorial / Blog | 6 | 4 | 3 |
-| Public-sector service | 3 | 2 | 5 |
-| Mobile app | 6 | 5 | 5 |
-
-### How the Dials Drive Output
-
-- **DESIGN_VARIANCE:** `1-3` (symmetrical grids, equal padding) → `4-7` (offset overlaps, asymmetric) → `8-10` (masonry, huge empty zones).
-- **MOTION_INTENSITY:** `1-3` (hover/active only) → `4-7` (CSS transitions, opacity+transform) → `8-10` (scroll reveals, parallax, physics).
-- **VISUAL_DENSITY:** `1-3` (airy whitespace, py-32+) → `4-7` (standard web app spacing) → `8-10` (tight padding, 1px separators, font-mono).
+Use-case presets and what each dial level means in layout, motion and spacing: `references/brief-and-dials.md`.
 
 ---
 
 ## 2. Rule Categories & Craft Reference
-
-> 📖 **Deep Craft Specifications**: Detailed craft standards are maintained in [`references/quick-reference.md`](references/quick-reference.md) and [`references/craft/`](references/craft/).
 
 | Priority | Category | Critical Checks | Reference Doc |
 |---|---|---|---|
@@ -110,7 +65,7 @@ After the design read, set three dials. Every layout, motion, and density decisi
 
 ## 3. Five Required States
 
-Every surface that fetches, transforms, or accepts data must render ALL five states. Shipping only the "populated" state is the #1 AI design failure.
+Every surface that fetches, transforms or accepts data renders all five. Shipping only "populated" is the #1 AI design failure.
 
 | State | Triggered when | Must contain |
 |---|---|---|
@@ -122,37 +77,28 @@ Every surface that fetches, transforms, or accepts data must render ALL five sta
 
 ---
 
-## 4. Anti-AI Defaults (Taste Filter)
+## 4. Anti-AI Defaults: the 7 Cardinal Sins (P0 - must fix)
 
-### The 7 Cardinal Sins (P0 - Must Fix)
+1. **AI-purple/indigo accent** (`#6366f1`, `#4f46e5`, `#4338ca`, `#8b5cf6`, `#7c3aed`, `#a855f7`) unless the brief names it as the brand colour.
+2. **Two-stop "trust" gradient hero** (purple-blue, blue-cyan, indigo-pink). A flat surface + intentional type wins.
+3. **Emoji as feature icons** in headings, buttons or lists. Use 1.6-1.8px stroke monoline SVG.
+4. **Inter/system-ui as display font.** Use the design system's display font; otherwise Geist, Outfit, Cabinet Grotesk or Satoshi.
+5. **Rounded card with a coloured left-border accent** (the "AI dashboard tile"). Drop the radius or the border.
+6. **Invented metrics** ("10x faster", "99.9% uptime"). Real data or labelled placeholders.
+7. **Filler copy** ("Lorem ipsum", "Feature one/two/three"). Design around realistic content.
 
-1. **Default AI-purple/indigo as accent** - `#6366f1`, `#4f46e5`, `#4338ca`, `#8b5cf6`, `#7c3aed`, `#a855f7` signal "AI-generated" to trained eyes. Use purposeful brand colors. OK if the brief explicitly specifies indigo/purple as brand color.
-2. **Two-stop "trust" gradient on hero** - purple-to-blue, blue-to-cyan, indigo-to-pink. A flat surface + intentional type beats this every time.
-3. **Emoji as feature icons** - No `sparkles`, `rocket`, `target`, `zap`, `fire`, `lightbulb` inside headings, buttons, or list items. Use 1.6-1.8px stroke monoline SVG.
-4. **Inter/system-ui as display font** - Use the design system's display font. If none specified, use Geist, Outfit, Cabinet Grotesk, or Satoshi.
-5. **Rounded card with colored left-border accent** - The "AI dashboard tile" shape. Drop either the radius or the left border.
-6. **Invented metrics** - "10x faster", "99.9% uptime", "3x more productive". Use real data or labeled placeholders.
-7. **Filler copy** - "Lorem ipsum", "Feature one/two/three". Design around real or realistic content.
-
-### Production-Test Tells & Adding Soul
-
-- **Avoid 3-column equal feature cards** when DESIGN_VARIANCE > 4 (prefer 2-column zig-zag, asymmetric grid, or horizontal-scroll).
-- **NO centered hero** when DESIGN_VARIANCE > 4 (prefer split-screen or asymmetric).
-- **NO startup-slop names/verbs** (Acme, Elevate, Revolutionize) or generic placeholders (John Doe).
-- **NO div-based fake screenshots** (use real or generated images).
-- For complete P1/P2 soft tells, token leak audits, and the 80/20 soul guide, see [`references/craft/anti-ai-slop.md`](references/craft/anti-ai-slop.md).
+Layout tells (3 equal cards, centered hero at high variance, startup-slop names, fake screenshots): `references/brief-and-dials.md`; full P1/P2 tells and the soul guide: `references/craft/anti-ai-slop.md`.
 
 ---
 
-## 5-8. Design System, Redesign, Search Tool, Pre-Flight
+## 5. Load on Demand
 
-Read [`references/design-system-and-checklist.md`](references/design-system-and-checklist.md) when you pick a design system (5), redesign an existing page (6), use the search tool (7), or before delivering (8, Pre-Flight Checklist: if one box cannot be honestly ticked, the page is not done).
+| Task | Load |
+|---|---|
+| Choosing a design system, redesigning a page, using the search tool, pre-flight checklist before delivery | `references/design-system-and-checklist.md` |
+| Search tool usage, stack guidelines, example workflows | `references/extended-reference.md` |
+| Named UI patterns (50+) | `references/pattern-vocabulary.md` |
+| Craft rules: typography, colour, animation, states, accessibility, laws of UX | `references/craft/` (one file per topic) |
+| Presets, dial scale, design-read examples, layout tells | `references/brief-and-dials.md` |
 
----
-
-## Extended References
-
-For deeper detail, see these reference files:
-- [`references/extended-reference.md`](references/extended-reference.md) - Search tool usage, stack guidelines, example workflows
-- [`references/pattern-vocabulary.md`](references/pattern-vocabulary.md) - 50+ named UI patterns with descriptions
-- [`references/craft/`](references/craft/) - Research-grounded craft rules for typography, color, animation, state coverage, accessibility, laws of UX
+Pre-flight: if one box in the checklist cannot be honestly ticked, the page is not done.

@@ -107,24 +107,15 @@ When the user says "run final checks" or similar:
 | Audit | Run project's native test and lint suite (e.g. `make test`, `pytest`, `npm test`) |
 | Deploy | Run deployment or pre-flight verification script if configured |
 
-## Agents (14)
+## Agents (5)
 
 | Agent | Domain |
 |---|---|
-| `orchestrator` | Multi-agent coordination |
 | `project-planner` | Discovery & task planning |
-| `explorer-agent` | Codebase analysis |
 | `backend-specialist` | Server-side & database logic |
 | `frontend-specialist` | Web UI/UX & growth |
-| `mobile-developer` | Cross-platform mobile apps |
 | `database-architect` | Schema & query optimization |
-| `test-engineer` | QA & TDD |
-| `security-auditor` | Cybersecurity & audit |
-| `devops-engineer` | CI/CD & production ops |
-| `performance-optimizer` | Speed & Core Web Vitals |
-| `seo-specialist` | Search visibility & GEO |
 | `debugger` | Root cause investigation |
-| `documentation-writer` | Technical writing (on-demand) |
 
 ## Critical rules (repeated on purpose)
 

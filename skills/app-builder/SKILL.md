@@ -52,7 +52,6 @@ Quick-start scaffolding for new projects. **Read the matching template only!**
 | `frontend-specialist` | UI components, pages |
 | `backend-specialist` | API, business logic |
 | `database-architect` | Schema, migrations |
-| `devops-engineer` | Deployment, preview |
 
 ---
 

@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "configure tsconfig",
+    "expect": [
+      "typescript-expert"
+    ]
+  },
+  {
+    "prompt": "add typescript types",
+    "expect": [
+      "typescript-expert"
+    ]
+  }
+]

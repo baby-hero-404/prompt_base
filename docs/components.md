@@ -36,7 +36,7 @@ Workflows are specialized "modes" that coordinate multiple specialist agents to 
 
 **Lifecycle:**
 1. **Trigger:** User types `/plan`, `/debug`, or `/create`.
-2. **Setup:** The orchestrator loads the workflow markdown file.
+2. **Setup:** The agent loads the workflow markdown file.
 3. **Execution:** The agent follows the step-by-step checklist defined in the workflow.
 4. **Resolution:** The workflow ends when the final check is complete.
 
@@ -49,13 +49,13 @@ Skills are specialized knowledge packs. To maintain a "Minimal Viable Context" (
 
 ### 🔍 How Skills are Discovered and Loaded
 
-The discovery mechanism is a four-step cycle managed by the `orchestrator`:
+The discovery mechanism is a four-step cycle run by the agent itself:
 
 #### Step 1: Intent Analysis
 The agent analyzes your natural language request. It extracts "intent keywords" (e.g., "React", "caching", "deployment", "unit test").
 
 #### Step 2: Registry Lookup
-The orchestrator performs a fast search on `registry.min.json`. This flat file maps every skill's `description` to its file system `path`.
+The agent performs a fast search on `registry.min.json`. This flat file maps every skill's `description` to its file system `path`.
 
 > [!NOTE]
 > This is why the `description` field in a skill's frontmatter is critical. It must contain the keywords you want the AI to respond to.

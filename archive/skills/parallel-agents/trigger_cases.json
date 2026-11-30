@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "run concurrent tasks",
+    "expect": [
+      "parallel-agents"
+    ]
+  },
+  {
+    "prompt": "execute this in parallel",
+    "expect": [
+      "parallel-agents"
+    ]
+  }
+]

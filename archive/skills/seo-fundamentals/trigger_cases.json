@@ -1,0 +1,14 @@
+[
+  {
+    "prompt": "optimize seo",
+    "expect": [
+      "seo-fundamentals"
+    ]
+  },
+  {
+    "prompt": "improve core web vitals",
+    "expect": [
+      "seo-fundamentals"
+    ]
+  }
+]

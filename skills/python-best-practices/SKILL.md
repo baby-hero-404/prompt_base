@@ -2,6 +2,7 @@
 name: python-best-practices
 description: "Use when writing, refactoring, or reviewing Python code: typing, error handling, asyncio, FastAPI/Django services, SQLAlchemy, pytest, packaging with uv and pyproject.toml, or pandas/NumPy data code. Triggers on python, pyproject, pydantic, fastapi, django, asyncio, sqlalchemy, ruff, pandas."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-01
 references: [style-and-structure.md, typing-and-architecture.md, errors-logging-and-async.md, security-and-database.md, testing-and-tooling.md, data-science.md]
 ---
 

@@ -54,6 +54,28 @@ skill-eval:
 		python3 scripts/golden_eval.py $(SKILL); \
 	fi
 
+# Skill usage x cost x freshness report from local agent logs (read-only; docs/reports is gitignored)
+skill-usage:
+	@python3 scripts/skill_usage.py --days $(or $(DAYS),90) --out docs/reports/skill-usage-$$(date +%F).md
+
+# Move an unused skill out of registry and installs, or bring it back (then refresh it with /build-skill)
+skill-archive:
+	@if [ -z "$(SKILL)" ]; then echo "SKILL required"; exit 1; fi
+	@python3 scripts/skill_archive.py archive "$(SKILL)" $(if $(DROP_AGENT_REFS),--drop-agent-refs,)
+
+skill-restore:
+	@if [ -z "$(SKILL)" ]; then echo "SKILL required"; exit 1; fi
+	@python3 scripts/skill_archive.py restore "$(SKILL)"
+
+# Same for agents; also updates the Agents table in CLAUDE.md, GEMINI.md and AGENTS.md
+agent-archive:
+	@if [ -z "$(AGENT)" ]; then echo "AGENT required"; exit 1; fi
+	@python3 scripts/skill_archive.py archive --agent "$(AGENT)"
+
+agent-restore:
+	@if [ -z "$(AGENT)" ]; then echo "AGENT required"; exit 1; fi
+	@python3 scripts/skill_archive.py restore --agent "$(AGENT)"
+
 # Which skills have golden tasks (add STRICT=1 to fail when any is missing)
 eval-coverage:
 	@python3 scripts/golden_eval.py --coverage $(if $(STRICT),--strict,)

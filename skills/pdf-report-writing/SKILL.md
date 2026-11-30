@@ -2,6 +2,7 @@
 name: pdf-report-writing
 description: "Use when writing, laying out, exporting, or checking a professional report delivered as PDF: report structure, executive summary, charts and tables, typography, page numbering, tagged/accessible PDF, Typst or WeasyPrint export. Triggers on pdf report, executive summary, tagged pdf, pdf accessibility, report layout, typst, weasyprint."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-01
 references: [structure-and-writing.md, typography-and-layout.md, charts-and-tables.md, pdf-engines-and-qa.md]
 ---
 
