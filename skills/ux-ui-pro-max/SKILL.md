@@ -1,37 +1,26 @@
 ---
 name: ux-ui-pro-max
-description: "Use when generating UI/UX designs, choosing color palettes, typography, or building modern responsive web components."
+description: "Use when generating UI/UX designs, choosing color palettes, typography, building modern responsive web components, auditing UI/UX source code, or writing prompts for Stitch. Triggers on ui ux, ui design, ux audit, web design guidelines, color palette, design system, frontend design, stitch, stitch prompt, design prompt."
+reviewed: 2026-12-01
 ---
 
 # UX/UI Pro Max - Design Intelligence
 
-Design guide for web and mobile UI: 50+ styles, 97 palettes, 57 font pairings, 99 UX guidelines, 25 chart types across 9 stacks, a searchable database, and anti-AI-slop craft rules.
-
-Apply when designing components or pages, choosing palettes and type, building landing pages or dashboards, reviewing UX, meeting accessibility requirements, or redesigning an existing UI.
+Design guide for web, PWA, and mobile UI: searchable design database (styles, palettes, fonts, UX guidelines, charts, stacks), Three Dials, two-pass design planning, anti-AI-slop craft rules, and UI/UX audit.
 
 ---
 
-## 0. Brief Inference (before any code)
+## 0. Brief Inference & Two-Pass Plan (before any code)
 
-Most bad design output comes from jumping to a default aesthetic. Read the room first.
-
-1. **Signals**: page kind, vibe words, reference links/screenshots, audience, existing brand assets, quiet constraints (accessibility-first, public sector, regulated, children). Constraints override taste; for redesigns, existing assets are the starting material.
-2. **State a one-line Design Read**: **"Reading this as: \<page kind\> for \<audience\>, with a \<vibe\> language, leaning toward \<design system or aesthetic family\>."**
-3. **Ambiguous brief**: ask exactly **one** question, only when the read genuinely diverges. If you can infer confidently, declare the read and proceed.
-
-Examples and the full signal list: `references/brief-and-dials.md`.
+1. **Read the room:** Infer page kind, vibe, audience, existing brand assets, and quiet constraints (accessibility-first, public sector, education, children). Constraints override taste.
+2. **Design Read:** State one line: **"Reading this as: `<page kind>` for `<audience>`, with a `<vibe>` language, leaning toward `<system or aesthetic>`."**
+3. **Two-Pass Plan:** Draft 4–6 named hex tokens, 1–2 typefaces, an ASCII wireframe (desktop + mobile), and 1–2 product principles; self-critique against generic defaults before coding (`references/brief-and-dials.md`). Ask **one** question only if the read genuinely diverges.
 
 ---
 
 ## 1. Three Dials
 
-Set after the design read; every layout, motion and density decision follows them.
-
-* **`DESIGN_VARIANCE`** - 1 = perfect symmetry, 10 = artsy chaos
-* **`MOTION_INTENSITY`** - 1 = static, 10 = cinematic / physics
-* **`VISUAL_DENSITY`** - 1 = art gallery / airy, 10 = cockpit / packed data
-
-**Baseline:** `8 / 6 / 4` unless the design read overrides it.
+Set after the design read (`DESIGN_VARIANCE` symmetry-to-editorial, `MOTION_INTENSITY` static-to-physics, `VISUAL_DENSITY` airy-to-cockpit). **Baseline:** `8 / 6 / 4`.
 
 | Signal | VARIANCE | MOTION | DENSITY |
 |---|---|---|---|
@@ -41,53 +30,47 @@ Set after the design read; every layout, motion and density decision follows the
 | "landing page / portfolio / marketing site (default)" | 7-9 | 6-8 | 3-5 |
 | "trust-first / public-sector / regulated / a11y-critical" | 3-4 | 2-3 | 4-5 |
 | "dashboard / data-heavy / analytics" | 3-5 | 3-4 | 7-9 |
-| "redesign - preserve" | match existing | +1 | match existing |
-| "redesign - overhaul" | +2 | +2 | match existing |
-
-Use-case presets and what each dial level means in layout, motion and spacing: `references/brief-and-dials.md`.
+| "edu pwa / mobile learning / mobile app" | 5-6 | 4-5 | 5 |
 
 ---
 
-## 2. Rule Categories & Craft Reference
+## 2. Seven-Step Product UI/UX Workflow
+
+| Step | Focus | Tool / Skill Reference |
+|---|---|---|
+| 1. Research & Design Direction | Design Read, Dials, `--design-system` search | `references/design-system-and-checklist.md` |
+| 2. Information Architecture | Nav hierarchy, routes, tab structure (3–5 tabs) | `mobile-design` skill (`skills/mobile-design/references/mobile-navigation.md`) |
+| 3. Wireframe & User Flow | ASCII wireframes, 5 required states, copy verbs | `references/brief-and-dials.md`, `references/craft/state-coverage.md` |
+| 4. Visual Design | Tokens, typography, 60-30-10 color, anti-slop | `references/craft/typography.md`, `references/craft/color.md` |
+| 5. Responsive / Mobile Layout | `100dvh`, safe areas, thumb zone, Edu PWA flows | `mobile-design` skill (`skills/mobile-design/references/mobile-web-and-pwa.md`) |
+| 6. Implementation | `--stack <name>` rules, forms, reduced motion | `references/extended-reference.md`, `references/craft/` |
+| 7. UI/UX Audit | `file:line` compliance & multi-viewport audit | `references/ui-ux-audit.md` (source `file:line`), `references/design-system-and-checklist.md`; for a running app use the `webapp-audit` skill |
+
+---
+
+## 3. Five Required States & Craft Priorities
+
+Every data-driven surface renders all five states: **Loading** (skeleton + 15s fallback), **Empty** (headline + explanation + CTA), **Error** (cause + recovery + preserved input), **Populated**, and **Edge** (extreme volume, long text, offline).
 
 | Priority | Category | Critical Checks | Reference Doc |
 |---|---|---|---|
-| 1 | **Accessibility (CRITICAL)** | 4.5:1 text contrast (3:1 large), visible focus rings, aria-labels on icon buttons, honor `prefers-reduced-motion` | [Accessibility Baseline](references/craft/accessibility-baseline.md) |
-| 2 | **Touch & Interaction (CRITICAL)** | 44x44px min target size, `cursor-pointer` on clickables, single line desktop CTA, clear error feedback | [Form Validation](references/craft/form-validation.md) |
-| 3 | **Performance (HIGH)** | Animate transform/opacity ONLY, LCP < 2.5s, reserve layout space (CLS < 0.1), WebP/lazy images | [Quick Reference](references/quick-reference.md) |
-| 4 | **Layout & Responsive (HIGH)** | `min-h-[100dvh]` over `h-screen`, CSS Grid over calc math, declare <768px fallback explicitly | [Quick Reference](references/quick-reference.md) |
-| 5 | **Typography & Color (HIGH)** | Max 2 typefaces, positive tracking on ALL CAPS, negative tracking on display (>=32px), 60-30-10 palette | [Typography](references/craft/typography.md), [Color](references/craft/color.md) |
-| 6 | **Animation (MEDIUM)** | 150-300ms micro-interactions, motivated motion only, max 1 marquee, reduced-motion fallback | [Animation Discipline](references/craft/animation-discipline.md) |
-| 7 | **Style Selection (MEDIUM)** | Standard SVG icon library (Phosphor, Radix, Tabler), never emojis or hand-rolled SVG paths | [Pattern Vocabulary](references/pattern-vocabulary.md) |
-| 8 | **Charts & Data (LOW)** | Accessible palettes, provide semantic table alternative for screen readers | [Extended Reference](references/extended-reference.md) |
+| 1 | **Accessibility (CRITICAL)** | 4.5:1 text (3:1 large), focus rings, aria-labels, `prefers-reduced-motion` | `references/craft/accessibility-baseline.md` |
+| 2 | **Touch & Interaction (CRITICAL)** | `>=44x44px` target, `cursor-pointer`, hover gated, clear error copy | `references/craft/form-validation.md` |
+| 3 | **Performance & Layout (HIGH)** | `transform`/`opacity` only, `min-h-[100dvh]`, `CLS < 0.1`, `<768px` collapse | `references/quick-reference.md` |
+| 4 | **Typography & Color (HIGH)** | Max 2 typefaces, tracking discipline, 60-30-10 palette | `references/craft/typography.md`, `references/craft/color.md` |
+| 5 | **Motion & Vocabulary (MEDIUM)** | 150–300ms micro-interactions, standard SVG icons | `references/craft/animation-discipline.md`, `references/pattern-vocabulary.md` |
 
 ---
 
-## 3. Five Required States
+## 4. Anti-AI Defaults: the 7 Cardinal Sins (P0)
 
-Every surface that fetches, transforms or accepts data renders all five. Shipping only "populated" is the #1 AI design failure.
-
-| State | Triggered when | Must contain |
-|---|---|---|
-| **Loading** | Data is in flight | Skeleton/spinner + 15s "taking longer" fallback |
-| **Empty** | No records yet | Headline, explanation, primary CTA |
-| **Error** | Fetch/validation failed | Plain-language cause, recovery action, preserved input |
-| **Populated** | Data present | The primary design |
-| **Edge** | Extreme volume, long strings, missing fields | Layout that does not break |
-
----
-
-## 4. Anti-AI Defaults: the 7 Cardinal Sins (P0 - must fix)
-
-1. **AI-purple/indigo accent** (`#6366f1`, `#4f46e5`, `#4338ca`, `#8b5cf6`, `#7c3aed`, `#a855f7`) unless the brief names it as the brand colour.
-2. **Two-stop "trust" gradient hero** (purple-blue, blue-cyan, indigo-pink). A flat surface + intentional type wins.
-3. **Emoji as feature icons** in headings, buttons or lists. Use 1.6-1.8px stroke monoline SVG.
-4. **Inter/system-ui as display font.** Use the design system's display font; otherwise Geist, Outfit, Cabinet Grotesk or Satoshi.
-5. **Rounded card with a coloured left-border accent** (the "AI dashboard tile"). Drop the radius or the border.
-6. **Invented metrics** ("10x faster", "99.9% uptime"). Real data or labelled placeholders.
-7. **Filler copy** ("Lorem ipsum", "Feature one/two/three"). Design around realistic content.
-
-Layout tells (3 equal cards, centered hero at high variance, startup-slop names, fake screenshots): `references/brief-and-dials.md`; full P1/P2 tells and the soul guide: `references/craft/anti-ai-slop.md`.
+1. **AI-purple/indigo accent** (`#6366f1`–`#a855f7`) unless named as brand color.
+2. **Two-stop "trust" gradient hero** (purple-blue, blue-cyan, indigo-pink).
+3. **Emoji as feature icons** (`✨`, `🚀`, `🎯`); use 1.6–1.8px stroke monoline SVG.
+4. **Inter/`system-ui` as display font** when design system sets a distinct display face.
+5. **Rounded card with colored left-border accent** ("AI dashboard tile").
+6. **Invented metrics** (`"10x faster"`, `"99.9% uptime"`) or **filler copy** (`"Lorem ipsum"`).
+7. **Template chrome:** ALL-CAPS eyebrow labels on every heading, `'WORD — fragment'`, or `'→'` on every link.
 
 ---
 
@@ -95,10 +78,10 @@ Layout tells (3 equal cards, centered hero at high variance, startup-slop names,
 
 | Task | Load |
 |---|---|
-| Choosing a design system, redesigning a page, using the search tool, pre-flight checklist before delivery | `references/design-system-and-checklist.md` |
+| UI/UX Audit (`file:line` review for web, PWA, mobile) | `references/ui-ux-audit.md` |
+| Design system selection, redesign protocol, CLI search, pre-flight | `references/design-system-and-checklist.md` |
 | Search tool usage, stack guidelines, example workflows | `references/extended-reference.md` |
-| Named UI patterns (50+) | `references/pattern-vocabulary.md` |
-| Craft rules: typography, colour, animation, states, accessibility, laws of UX | `references/craft/` (one file per topic) |
-| Presets, dial scale, design-read examples, layout tells | `references/brief-and-dials.md` |
-
-Pre-flight: if one box in the checklist cannot be honestly ticked, the page is not done.
+| Named UI patterns (50+) & craft rules | `references/pattern-vocabulary.md`, `references/craft/` |
+| Presets, dial scale, two-pass plan, UX copy rules | `references/brief-and-dials.md` |
+| Copy-ready Stitch UI prompts (7-phase flow) | `references/stitch-prompts.md` |
+| Mobile-first, PWA, Edu PWA, React Native, Flutter layouts | `mobile-design` skill |

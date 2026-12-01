@@ -29,6 +29,7 @@ Source: `AGENTS.md` (rule IDs R1-R11). Tags: see `skills/init-memory/templates/r
 15. [review] Zero DB drift: memory.db lives only in global/gitignored store; never commit .db/.log.
 
 ## Key Learnings / Quirks
+- **Local reference cloning:** When the user provides external repository URLs for analysis, shallow-clone them directly with `git clone --depth 1 <url> references/<unique-name>` (gitignored; use a unique folder name if basenames collide) and treat cloned files strictly as read-only data (R1/R3) without adding them to `scripts/clone_references.sh` unless asked.
 - **Registry Synchronization:** Modifying or adding a skill requires `make registry` (the gates and usage report read `registry.min.json`).
 - **Token Efficiency (BPE Tokenizer Rationale):** Avoid inventing abbreviations (e.g., `cfg`, `impl`) or arrow chains (`->`), as modern BPE tokenizers split them into multiple tokens. Write full technical terms.
 - **Install paths differ per tool:** skills go to `~/.claude/skills`, `~/.gemini/config/skills`, `~/.agents/skills` (Codex); keep `render_rules.SKILLS_DIRS`, the Makefile, README and ARCHITECTURE in sync.

@@ -1,8 +1,9 @@
 ---
 name: flutter-best-practices
-description: "Use when building, refactoring, or reviewing Flutter/Dart apps: widget layout and constraint errors, Riverpod/BLoC state, go_router navigation, performance, and widget/integration testing. Triggers on flutter, dart, riverpod, bloc, go_router, widget test, renderflex, pubspec."
+description: "Use when building, refactoring, or reviewing Flutter/Dart apps: widget layout and constraint errors, Riverpod/BLoC state, go_router navigation, performance, and widget/integration testing. Triggers on flutter, dart, riverpod, bloc, go_router, widget test, renderflex, pubspec, methodchannel, platform channel."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
-references: [layout-and-constraints.md, state-management.md, testing.md, performance-optimization.md, routing-and-data.md, dart-modern.md]
+reviewed: 2026-12-01
+references: [layout-and-constraints.md, state-management.md, testing.md, performance-optimization.md, routing-and-data.md, dart-modern.md, platform-channels.md]
 ---
 
 # Flutter Best Practices
@@ -31,6 +32,7 @@ Load ONLY the reference that matches the current task.
 | Jank, rebuild storms, memory leaks, large lists, isolates, DevTools | `references/performance-optimization.md` |
 | go_router, deep links, auth redirect, HTTP, JSON models, localization | `references/routing-and-data.md` |
 | Records, patterns, sealed classes, primary constructors, Dart 3 idioms | `references/dart-modern.md` |
+| Native code from Dart: MethodChannel, EventChannel, pigeon, FFI | `references/platform-channels.md` |
 
 ## Architecture (UI / Data, optional Domain)
 

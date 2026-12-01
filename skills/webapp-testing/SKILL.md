@@ -1,49 +1,38 @@
 ---
 name: webapp-testing
-description: "Use when writing or running web application E2E tests, Playwright scripts, or performing deep audits. Triggers on e2e, playwright, testing."
+description: "Use when writing, running or debugging automated web application tests: Playwright E2E specs, flaky end-to-end tests, test selectors, visual regression, or API tests. Triggers on e2e, playwright, end-to-end, flaky e2e, test selectors, visual regression, browser test."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-01
 ---
 
 # Web App Testing
 
-> Discover and test everything. Leave no route untested.
+> Test user-visible behavior with stable locators and web-first assertions. To audit a running app for quality (accessibility, responsive, console errors), use the webapp-audit skill instead.
 
-## 🔧 Runtime Scripts
+## 0. Pick the approach
 
-**Execute these for automated browser testing:**
+```
+Static HTML file?            -> open it with a file:// URL; read the HTML to find selectors
+Dynamic app, server down?    -> let Playwright start it: `webServer` in playwright.config
+                                (command, url, reuseExistingServer: !process.env.CI)
+Dynamic app, server running? -> reconnaissance first, then act (below)
+```
 
-| Script | Purpose | Usage |
-|--------|---------|-------|
-<!-- contract:ignore -->
-| `scripts/playwright_runner.py` | Basic browser test | `python scripts/playwright_runner.py https://example.com` |
-| | With screenshot | `python scripts/playwright_runner.py <url> --screenshot` |
-| | Accessibility check | `python scripts/playwright_runner.py <url> --a11y` |
-<!-- /contract:ignore -->
+Reconnaissance, then action: load the page, wait for the visible state you need (`expect(locator).toBeVisible()`), take a screenshot or read `page.getByRole(...)` candidates, choose locators from what is actually rendered, then write the actions. Never guess selectors from source alone on a dynamic app.
 
-**Requires:** `pip install playwright && playwright install chromium`
+Requires: `npm i -D @playwright/test && npx playwright install chromium` (project-local; ask before adding the dependency).
 
----
+## Locator and wait rules
 
-## 1. Deep Audit Approach
+| Do | Don't |
+|---|---|
+| `getByRole`, `getByLabel`, `getByText`, then `data-testid` | Long CSS or XPath chains tied to layout |
+| Web-first assertions: `await expect(locator).toHaveText(...)` (auto-wait and retry) | `waitForTimeout(...)` sleeps |
+| Wait on a visible result of the action | Rely on `networkidle` alone: apps with polling or websockets never reach it |
+| Capture `page.on('console')` and `pageerror` in a fixture; fail on unexpected errors | Ignore console errors |
+| Reset state per test (fresh context, seeded data) | Share state between tests |
 
-### Discovery First
-
-| Target | How to Find |
-|--------|-------------|
-| Routes | Scan app/, pages/, router files |
-| API endpoints | Grep for HTTP methods |
-| Components | Find component directories |
-| Features | Read documentation |
-
-### Systematic Testing
-
-1. **Map** - List all routes/APIs
-2. **Scan** - Verify they respond
-3. **Test** - Cover critical paths
-
----
-
-## 2. Testing Pyramid for Web
+## 1. Testing Pyramid for Web
 
 ```
         /\          E2E (Few)
@@ -58,7 +47,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ---
 
-## 3. E2E Test Principles
+## 2. E2E Test Principles
 
 ### What to Test
 
@@ -80,7 +69,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ---
 
-## 4. Playwright Principles
+## 3. Playwright Principles
 
 ### Core Concepts
 
@@ -102,7 +91,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ---
 
-## 5. Visual Testing
+## 4. Visual Testing
 
 ### When to Use
 
@@ -122,8 +111,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ---
 
-## 6. API Testing Principles
+## 5. API Testing Principles
 
+Use Playwright `request` or your HTTP client for contract checks; see `references/extended-reference.md` for coverage areas, file layout, CI, and anti-patterns.
 
 ## Extended References
 For less-frequently-needed detail, see [`references/extended-reference.md`](references/extended-reference.md):

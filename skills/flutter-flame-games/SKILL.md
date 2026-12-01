@@ -1,6 +1,7 @@
 ---
 name: flutter-flame-games
 description: "Use when building or refactoring 2D games with Flutter and the Flame engine: game loop, components, sprites, collision, input, camera, Tiled maps. Triggers on flame engine, flame game, flame_audio, flame_tiled, FlameGame."
+reviewed: 2026-12-01
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 references: [collision-and-input.md, camera-tiled-audio.md]
 ---

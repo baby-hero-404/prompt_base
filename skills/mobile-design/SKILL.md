@@ -1,70 +1,72 @@
 ---
 name: mobile-design
-description: "Use when designing or building React Native, Flutter, or native mobile apps, focusing on touch interactions and platform conventions."
+description: "Use when designing or building mobile web, PWA, Edu PWA, React Native, Flutter, or native iOS/Android layouts, touch interactions, navigation, and mobile UX. Triggers on mobile design, mobile layout, mobile ux, pwa, responsive mobile, react native, swiftui, jetpack compose, edu pwa, bottom navigation."
 allowed-tools: Read, Glob, Grep, Bash
-references: [mobile-design-thinking.md, touch-psychology.md, performance-universal.md, performance-react-native.md, performance-flutter.md, mobile-backend.md, mobile-testing.md, mobile-debugging.md, mobile-navigation.md, mobile-typography.md, mobile-color-system.md, decision-trees.md, ios-design-system.md, ios-patterns-and-components.md, android-material-3.md, android-patterns-and-components.md, spatial-and-voice.md]
+reviewed: 2026-12-01
+references: [mobile-web-and-pwa.md, mobile-screen-patterns.md, edu-pwa-patterns.md, mobile-design-thinking.md, touch-psychology.md, performance-universal.md, performance-react-native.md, performance-flutter.md, mobile-backend.md, mobile-testing.md, mobile-debugging.md, mobile-navigation.md, mobile-typography.md, mobile-color-system.md, decision-trees.md, ios-design-system.md, ios-patterns-and-components.md, android-material-3.md, android-patterns-and-components.md, spatial-and-voice.md]
 ---
 
-# Mobile Design System
+# Mobile Design System (Web, PWA & Native)
 
-> **Philosophy:** Touch-first. Battery-conscious. Platform-respectful. Offline-capable.
-> **Core Principle:** Mobile is NOT a small desktop. THINK mobile constraints, ASK platform choice.
-
----
-
-## 🎯 Selective Loading Rule (MANDATORY)
-
-**Load ONLY the reference files you need for the current task.**
-
-### 1. General Principles
-| Reference File | When to Load |
-|----------------|--------------|
-| `references/mobile-design-thinking.md` | **Read FIRST** for any mobile task. Prevents safe desktop habits. |
-| `references/touch-psychology.md` | Touch targets, gestures, thumb zone design. |
-| `references/performance-universal.md` | General battery, network, and memory optimization. |
-| `references/decision-trees.md` | Framework, state management, or storage selection. |
-| `references/spatial-and-voice.md` | Spatial computing (visionOS/XR) or conversational AI / Voice UI. |
-
-### 2. Implementation & Platform
-| Reference File | When to Load |
-|----------------|--------------|
-| `references/ios-design-system.md` | iOS colors, typography, and HIG philosophy. |
-| `references/ios-patterns-and-components.md` | iOS navigation, gestures, and native components. |
-| `references/android-material-3.md` | Android Material 3, dynamic color, and M3 type scale. |
-| `references/android-patterns-and-components.md` | Android navigation, FAB patterns, and Snackbars. |
-
-### 3. Framework Specifics
-| Reference File | When to Load |
-|----------------|--------------|
-| `references/performance-react-native.md` | Optimizing FlatList, Reanimated, and JS thread. |
-| `references/performance-flutter.md` | Optimizing build methods, const widgets, and Flutter lists. |
-
-### 4. Engineering & Lifecycle
-| Reference File | When to Load |
-|----------------|--------------|
-| `references/mobile-backend.md` | APIs, push notifications, offline sync logic. |
-| `references/mobile-testing.md` | Unit/E2E testing strategies. |
-| `references/mobile-debugging.md` | Troubleshooting native or JS issues. |
+> **Philosophy:** Touch-first. Thumb-ergonomic. Offline-capable. Platform-respectful.
+> **Core Principle:** Mobile is NOT a shrunken desktop. Design for `360–430px` viewports, real thumbs, virtual keyboards, and unreliable networks.
 
 ---
 
-## ⚠️ CRITICAL: ASK BEFORE ASSUMING
+## Step 0: Detect Target & Constraints First
 
-| Aspect | Mandatory Question |
-|--------|--------------------|
-| **Platform** | "iOS, Android, visionOS/XR, or cross-platform?" |
-| **Framework** | "React Native, Flutter, or native (Swift/Kotlin)?" |
-| **State** | "Zustand, Redux, Riverpod, or BLoC?" |
-
----
-
-## ⛔ FORBIDDEN AI DEFAULTS (ANTI-PATTERNS)
-
-- ❌ `ScrollView` for long lists (Use `FlatList` / `ListView.builder`).
-- ❌ Inline `renderItem` functions (Use `useCallback` + `React.memo`).
-- ❌ Touch targets < 44px (iOS) or 48px (Android).
-- ❌ `AsyncStorage` for sensitive tokens (Use `SecureStore` / `KeyChain`).
+Inspect the project (`package.json`, `manifest.webmanifest`, `pubspec.yaml`, `app.json`, existing CSS/tokens) before choosing patterns:
+1. **Runtime:** Mobile Web / PWA (Next.js, React, Vue, Tailwind) vs. Cross-platform Native (React Native / Expo, Flutter) vs. Pure Native (SwiftUI, Jetpack Compose).
+2. **Existing tokens & design system:** Follow existing project tokens first; pair with `ux-ui-pro-max` skill for palettes, typography, Three Dials, and final UI/UX audit.
+3. **Clarify only when genuinely ambiguous:** Ask platform/framework only if the repo does not reveal it.
 
 ---
 
-> **Note:** This skill is a high-level orchestrator. Always load the specific `references/*.md` files for detailed implementation instructions. Use `performance-universal.md` with your specific framework reference.
+## NEVER Do (Mobile & PWA Footguns)
+
+- **Web/PWA `100vh` trap:** Never use `height: 100vh` for full-screen mobile shells; use `min-height: 100dvh` (`min-h-[100dvh]`) and `env(safe-area-inset-*)` with `viewport-fit=cover`.
+- **iOS auto-zoom & keyboard occlusion:** Never set `<input>`/`<textarea>`/`<select>` below `16px`; never let sticky bottom bars cover focused fields.
+- **Sticky `:hover` on touch:** Never ship bare `:hover` effects without `@media (hover: hover) and (pointer: fine)`.
+- **Undersized or cramped touch targets:** Never ship targets `< 44x44px` (iOS/WCAG AAA) or `< 48x48dp` (Android M3), or adjacent touchables with `< 8px` gap.
+- **Gesture-only actions:** Never hide delete/reorder/dismiss behind swipe-only gestures without a visible button/menu alternative.
+- **React Native silent traps:** Never assume web `flexDirection: 'row'` (RN defaults to `'column'`), never render bare strings outside `<Text>`, never use `ScrollView` for long lists (`FlashList`/`FlatList`), and never store tokens in `AsyncStorage` (use `SecureStore`/`Keychain`).
+- **Offline illusion:** Never let PWA/mobile actions fail silently offline; render queued/cached/retry states explicitly.
+
+---
+
+## Core Mobile Rules
+
+1. **Thumb-zone primary action:** Place primary CTAs and bottom navigation (3–5 labeled items) in the bottom ergonomic arc; reserve top bars for title, back, and secondary utilities.
+2. **Focus mode hides chrome:** Hide bottom tab bars during active quizzes, lesson players, onboarding, or checkout flows to prevent mis-taps.
+3. **Five required states:** Every data-driven mobile screen handles Loading (skeleton), Empty (CTA), Error (cause + retry), Populated, and Edge/Offline.
+4. **Platform fidelity:** Match iOS HIG / Android Material 3 conventions for native apps; adapt bottom tabs into side rails on tablet/desktop (`>=768px`) for PWAs.
+
+---
+
+## Selective Loading (Load Only What You Need)
+
+| Task / Concern | Load Reference |
+|---|---|
+| Mobile Web & PWA (safe area, `100dvh`, keyboard, touch CSS, offline) | `references/mobile-web-and-pwa.md` |
+| Mobile-first screen skeletons, bottom nav, sheets, RN layout traps | `references/mobile-screen-patterns.md` |
+| Edu PWA (lesson player, quiz flow, progress/streak, offline sync) | `references/edu-pwa-patterns.md` |
+| Anti-default thinking & component decomposition | `references/mobile-design-thinking.md` |
+| Touch psychology, Fitts' Law, thumb zones, haptics | `references/touch-psychology.md` |
+| Navigation stacks, tabs, drawers, deep links | `references/mobile-navigation.md` |
+| Native iOS (HIG, SF Pro, Dynamic Type, patterns) | `references/ios-design-system.md`, `references/ios-patterns-and-components.md` |
+| Native Android (Material 3, dynamic color, patterns) | `references/android-material-3.md`, `references/android-patterns-and-components.md` |
+| Framework selection, state & offline decision trees | `references/decision-trees.md` |
+| Typography & color systems for mobile | `references/mobile-typography.md`, `references/mobile-color-system.md` |
+| Performance (universal, React Native, Flutter) | `references/performance-universal.md`, `references/performance-react-native.md`, `references/performance-flutter.md` |
+| Offline sync, push, testing & debugging | `references/mobile-backend.md`, `references/mobile-testing.md`, `references/mobile-debugging.md` |
+| Spatial (visionOS/XR) & Voice UI | `references/spatial-and-voice.md` |
+
+---
+
+## Task Progress Checklist
+
+- [ ] Platform, stack, and design tokens verified from project files
+- [ ] Screen decomposed for thumb zone, touch targets (`>=44px`/`48dp`), and safe areas
+- [ ] All 5 states (loading, empty, error, populated, offline/edge) implemented
+- [ ] Tested at `360px`/`390px` mobile, `768px` tablet, and `1024px+` desktop (if PWA/web)
+- [ ] Final UI/UX audit run using `ux-ui-pro-max` skill (`skills/ux-ui-pro-max/references/ui-ux-audit.md`)

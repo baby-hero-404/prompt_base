@@ -99,13 +99,13 @@
   {
     "prompt": "build react components",
     "expect": [
-      "react-patterns"
+      "react-nextjs-best-practices"
     ]
   },
   {
     "prompt": "use react hooks",
     "expect": [
-      "react-patterns"
+      "react-nextjs-best-practices"
     ]
   },
   {
@@ -204,20 +204,19 @@
   {
     "prompt": "add a server action with zod validation to my Next.js form",
     "expect": [
-      "nextjs-best-practices"
+      "react-nextjs-best-practices"
     ]
   },
   {
     "prompt": "fix the waterfall in my app router page with suspense",
     "expect": [
-      "nextjs-best-practices"
+      "react-nextjs-best-practices"
     ]
   },
   {
     "prompt": "explain server components vs client components in nextjs",
     "expect": [
-      "nextjs-best-practices",
-      "react-patterns"
+      "react-nextjs-best-practices"
     ]
   },
   {
@@ -433,6 +432,108 @@
     "prompt": "fix the report layout: tables are cut off between pages in typst",
     "expect": [
       "pdf-report-writing"
+    ]
+  },
+  {
+    "prompt": "design a responsive mobile layout with bottom navigation and safe area insets for our pwa",
+    "expect": [
+      "mobile-design"
+    ]
+  },
+  {
+    "prompt": "build an edu pwa lesson player and offline quiz flow for mobile ux",
+    "expect": [
+      "mobile-design"
+    ]
+  },
+  {
+    "prompt": "fix touch targets and safe area layout for mobile design in swiftui and jetpack compose",
+    "expect": [
+      "mobile-design"
+    ]
+  },
+  {
+    "prompt": "create a design system and color palette for a learning app ui design",
+    "expect": [
+      "ux-ui-pro-max"
+    ]
+  },
+  {
+    "prompt": "run a ux audit against web design guidelines on our checkout form",
+    "expect": [
+      "ux-ui-pro-max"
+    ]
+  },
+  {
+    "prompt": "plan frontend design typography and dials before building the landing page",
+    "expect": [
+      "ux-ui-pro-max"
+    ]
+  },
+  {
+    "prompt": "write a fastapi endpoint with sqlalchemy models and pytest tests",
+    "expect": [
+      "python-best-practices"
+    ]
+  },
+  {
+    "prompt": "design a database schema with sql indexes and an orm for orders",
+    "expect": [
+      "database-design"
+    ]
+  },
+  {
+    "prompt": "audit the running app and live site for console errors and broken links",
+    "expect": [
+      "webapp-audit"
+    ]
+  },
+  {
+    "prompt": "qa sweep our site at 390 and 1440 widths and run lighthouse",
+    "expect": [
+      "webapp-audit"
+    ]
+  },
+  {
+    "prompt": "audit the live site with axe for accessibility and keyboard problems",
+    "expect": [
+      "webapp-audit"
+    ]
+  },
+  {
+    "prompt": "fix the playwright e2e test, its selectors are unstable and the end-to-end run fails",
+    "expect": [
+      "webapp-testing"
+    ]
+  },
+  {
+    "prompt": "call native kotlin code from flutter with a methodchannel",
+    "expect": [
+      "flutter-best-practices"
+    ]
+  },
+  {
+    "prompt": "add a flame engine game with a tiled map and collision",
+    "expect": [
+      "flutter-flame-games"
+    ]
+  },
+  {
+    "prompt": "generate stitch prompts for my budgeting app",
+    "expect": [
+      "ux-ui-pro-max"
+    ]
+  },
+  {
+    "prompt": "write a design prompt for stitch with a phase by phase screen flow",
+    "expect": [
+      "ux-ui-pro-max"
+    ]
+  },
+  {
+    "prompt": "give me a stitch prompt for the onboarding screens",
+    "expect": [
+      "ux-ui-pro-max"
     ]
   }
 ]

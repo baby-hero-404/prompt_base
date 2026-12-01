@@ -7,7 +7,7 @@ Prompt Base is a global framework of **rules** and **skills** for Claude Code, A
 | Component | Count | Source | Purpose |
 |-----------|-------|--------|---------|
 | **Rules** | 1 file | `AGENTS.md` | Always-on behavior: request classification, safety, R1–R11 |
-| **Skills** | 53 | `skills/*/SKILL.md` | Knowledge and procedures; 11 of them run only when called by name |
+| **Skills** | 52 | `skills/*/SKILL.md` | Knowledge and procedures; 11 of them run only when called by name |
 | **Agents** | 0 | `agents/*.md` | Optional Claude Code subagents (persona agents archived) |
 | **Shared tools** | — | `tools/*.py` | Memory, trust list and verify gate, used by hooks and skills |
 
@@ -77,7 +77,7 @@ prompt_base/
 
 ---
 
-## 🧠 Skills (53)
+## 🧠 Skills (52)
 
 ### Core
 
@@ -93,16 +93,16 @@ prompt_base/
 
 | Category    | Skills                                                                              |
 | ----------- | ----------------------------------------------------------------------------------- |
-| **Web**     | `react-patterns`, `nextjs-best-practices` |
+| **Web**     | `react-nextjs-best-practices` |
 | **Backend** | `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`, `api-patterns` |
 | **Mobile**  | `mobile-design`, `flutter-best-practices`, `flutter-flame-games`                    |
-| **Other**   | `database-design`, `game-development`, `ux-ui-pro-max`, `jupyter-notebooks`, `app-builder`, `stitch-prompt-gen`, `pdf-report-writing` |
+| **Other**   | `database-design`, `game-development`, `ux-ui-pro-max`, `jupyter-notebooks`, `app-builder`, `pdf-report-writing` |
 
 ### Process
 
 | Category    | Skills                                                                              |
 | ----------- | ----------------------------------------------------------------------------------- |
-| **Testing** | `testing-patterns`, `tdd-workflow`, `webapp-testing`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
+| **Testing** | `testing-patterns`, `tdd-workflow`, `webapp-testing`, `webapp-audit`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
 | **Security**| `vulnerability-scanner`                           |
 | **Ops**     | `deployment-procedures`    |
 | **Meta & Dev**| `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `makefile-standards`, `antigravity-ops` |

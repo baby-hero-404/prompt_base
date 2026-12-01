@@ -34,7 +34,7 @@ Rules:
 | Interactive refetch, polling, optimistic UI on the client | SWR or React Query (request dedup, cache) |
 | Never | `useEffect` + `fetch` + `useState` for initial data |
 
-Caching in Next 15+: `fetch` is **uncached by default**. Opt in with `cache: 'force-cache'` or `next: { revalidate: 60, tags: ['posts'] }`. Route-level and `use cache` details live in `references/extended-reference.md`.
+Caching in Next 15+: `fetch` is **uncached by default**. Opt in with `cache: 'force-cache'` or `next: { revalidate: 60, tags: ['posts'] }`. Route-level and `use cache` details live in `references/nextjs-extended.md`.
 
 ### Parallel Fetching
 Server Components run sequentially down the tree. An `await` in a parent delays its children.

@@ -9,8 +9,8 @@
 | 0 | Clarify: type, core features, users, constraints | `brainstorm` if the idea is still open | 3+ answers, or defaults stated |
 | 1 | Plan: stack, structure, task graph | `openspec-authoring`, `tech-stack.md`, `scaffolding.md` | OpenSpec set exists in `docs/openspecs/<task>/` and the user agreed |
 | 2 | Data: schema, migrations, seed | `database-design` | Schema reviewed |
-| 3 | Server: routes, actions, validation, auth | `api-patterns`, the stack skill (`nextjs-best-practices`, `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`) | Handlers tested |
-| 4 | UI: pages, components, states | `react-patterns` / `nextjs-best-practices` / `mobile-design`, `ux-ui-pro-max` | Main flows render |
+| 3 | Server: routes, actions, validation, auth | `api-patterns`, the stack skill (`react-nextjs-best-practices`, `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`) | Handlers tested |
+| 4 | UI: pages, components, states | `react-nextjs-best-practices` / `mobile-design`, `ux-ui-pro-max` | Main flows render |
 | 5 | Quality: tests, security, lint | `testing-patterns`, `vulnerability-scanner`, `lint-and-validate` | All pass |
 | 6 | Finish | `verification-before-completion`, `code-review` | Verified, diff reviewed |
 

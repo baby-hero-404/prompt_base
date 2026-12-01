@@ -1,6 +1,6 @@
 # React 19 APIs and Composition
 
-Applies to React 19+. On React 18 use the older forms (`forwardRef`, `useContext`, `useFormState`) and skip React 19 items. See also the react-patterns skill for general hook guidance.
+Applies to React 19+. On React 18 use the older forms (`forwardRef`, `useContext`, `useFormState`) and skip React 19 items. See also `references/react-core.md` for general hook guidance.
 
 ## 1. React 19 API Changes
 

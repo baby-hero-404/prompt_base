@@ -7,10 +7,10 @@ cd "$PROJECT_ROOT/references" || exit
 
 clone_repo() {
     local url=$1
-    local name=$(basename "$url" .git)
+    local name=${2:-$(basename "$url" .git)}
     if [ ! -d "$name" ]; then
         echo "Cloning $name..."
-        git clone "$url"
+        git clone "$url" "$name"
     else
         echo "Repository $name already exists. Fetching latest changes..."
         git -C "$name" pull

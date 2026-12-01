@@ -29,6 +29,22 @@ Detail moved out of `SKILL.md` (sections 0, 1 and 4). The rules there stay autho
 | Editorial / Blog | 6 | 4 | 3 |
 | Public-sector service | 3 | 2 | 5 |
 | Mobile app | 6 | 5 | 5 |
+| Edu PWA / Learning app | 5 | 4 | 5 |
+
+## Two-Pass Design Plan (before writing code)
+
+1. **Pass 1 — Compact spec:** State the Design Read, then draft:
+   - **Palette:** 4–6 named hex tokens (background, surface, text, muted, primary accent, semantic status).
+   - **Typography:** 1–2 typefaces with clear display/body roles and scale.
+   - **Layout wireframe:** Short ASCII wireframe for desktop (`1440px`) and mobile (`390px`) with explicit alignment guidance.
+   - **Principles:** 1–2 memorable product-specific choices.
+2. **Pass 2 — Self-critique:** Check whether the draft looks like a generic template for any similar app. Strip template chrome (gratuitous ALL-CAPS eyebrow labels above every heading, `'WORD — fragment'` tags, `'→'` appended to every link, uniform rounded SaaS card grids, warm-cream `#F4F1EA` + terracotta `#D97757` defaults) before coding.
+
+## UX Copywriting Discipline
+
+- **Plain & active:** Write from the learner/user's viewpoint (`"Manage notifications"`, not `"Webhook config"`). Use specific action verbs (`"Save changes"`, not `"Submit"`).
+- **Label continuity:** Keep the exact action verb across the flow (`"Publish"` button -> `"Published"` toast).
+- **Errors & empty states:** State what failed and how to recover without apologizing; treat empty states as a clear invitation to act.
 
 ## How the dials drive output
 

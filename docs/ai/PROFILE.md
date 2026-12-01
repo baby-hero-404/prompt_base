@@ -8,7 +8,7 @@
 ## Architecture
 **Key Components:**
 - **Rules (`AGENTS.md`):** Single source, rendered per tool by `scripts/render_rules.py` into a marked block in `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`; optional user-local `~/.agents/personal.md` appended. Repo `CLAUDE.md` is only `@AGENTS.md`.
-- **Skills (`skills/`):** 53 flat skills (`skills/<name>/SKILL.md`, Agent Skills format). 11 run by name only (former workflows: brainstorm, build-skill, cleanup, create, create-skill, debug, deploy, enhance, init-context, init-memory, record-decision) via `disable-model-invocation: true` + `agents/openai.yaml`.
+- **Skills (`skills/`):** 52 flat skills (`skills/<name>/SKILL.md`, Agent Skills format). 11 run by name only (former workflows: brainstorm, build-skill, cleanup, create, create-skill, debug, deploy, enhance, init-context, init-memory, record-decision) via `disable-model-invocation: true` + `agents/openai.yaml`.
 - **Agents (`agents/`):** Optional Claude Code subagents; none shipped (persona agents archived in `archive/agents/`).
 - **Installer (`scripts/install.py`):** Ownership record `~/.agents/prompt_base/installed.json`; replaces only recorded paths, skips unowned collisions, first run cleans exactly what the old blanket-copy installer wrote. Hooks merged by `scripts/install_settings.py` / `install_gemini_hooks.py`.
 - **Registry (`registry.min.json`):** Build artifact for lint, trigger test, contract and usage report; not installed.
