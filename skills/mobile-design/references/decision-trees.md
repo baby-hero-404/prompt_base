@@ -15,7 +15,7 @@ WHAT ARE YOU BUILDING?
         ├── Need OTA updates without app store review?
         │   │
         │   ├── Yes → React Native + Expo
-        │   │         ├── Expo Go for development
+        │   │         ├── Development builds (Expo Go only for quick prototypes)
         │   │         ├── EAS Update for production OTA
         │   │         └── Best for: rapid iteration, web teams
         │   │
@@ -58,12 +58,12 @@ WHAT ARE YOU BUILDING?
 
 | Factor | React Native | Flutter | Native (Swift/Kotlin) |
 |--------|-------------|---------|----------------------|
-| **OTA Updates** | ✅ Expo | ❌ No | ❌ No |
+| **OTA Updates** | ✅ Expo (EAS Update) | ⚠️ Shorebird (third party) | ❌ No |
 | **Learning Curve** | Low (React devs) | Medium | Higher |
 | **Performance** | Good | Excellent | Best |
 | **UI Consistency** | Platform-native | Identical | Platform-native |
 | **Bundle Size** | Medium | Larger | Smallest |
-| **Native Access** | Via bridges | Via channels | Direct |
+| **Native Access** | JSI / Turbo Modules (New Architecture only since 0.82) | Platform channels / FFI | Direct |
 | **Hot Reload** | ✅ | ✅ | ✅ (Xcode 15+) |
 
 ### When to Choose Native
@@ -137,9 +137,9 @@ WHAT'S YOUR STATE COMPLEXITY?
         │
         ├── Modern, type-safe, testable
         │   │
-        │   └── Riverpod 2.0
+        │   └── Riverpod 3
         │       ├── Compile-time safety
-        │       ├── Code generation
+        │       ├── Code generation optional (Notifier / AsyncNotifier)
         │       ├── Excellent for medium-large apps
         │       └── Recommended for new projects
         │

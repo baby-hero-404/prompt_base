@@ -9,12 +9,12 @@ description: Express.js REST API template principles. TypeScript, Prisma, JWT.
 
 | Component | Technology |
 |-----------|------------|
-| Runtime | Node.js 20+ |
-| Framework | Express.js |
+| Runtime | Node.js 24+ (LTS) |
+| Framework | Express 5 |
 | Language | TypeScript |
-| Database | PostgreSQL + Prisma |
+| Database | PostgreSQL + Prisma 7 (driver adapter) |
 | Validation | Zod |
-| Auth | JWT + bcrypt |
+| Auth | JWT + Argon2id (`argon2`) |
 
 ---
 
@@ -67,7 +67,7 @@ project-name/
 
 1. Create project directory
 2. `npm init -y`
-3. Install deps: `npm install express prisma zod bcrypt jsonwebtoken`
+3. Install deps: `npm install express prisma @prisma/client @prisma/adapter-pg zod argon2 jsonwebtoken`
 4. Configure Prisma
 5. `npm run db:push`
 6. `npm run dev`

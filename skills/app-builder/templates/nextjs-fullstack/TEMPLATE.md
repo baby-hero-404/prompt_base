@@ -9,9 +9,9 @@ description: Next.js full-stack template principles. App Router, Prisma, Tailwin
 
 | Component | Technology |
 |-----------|------------|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Language | TypeScript |
-| Database | PostgreSQL + Prisma |
+| Database | PostgreSQL + Prisma 7 (driver adapter) |
 | Styling | Tailwind CSS |
 | Auth | Clerk (optional) |
 | Validation | Zod |
@@ -65,8 +65,8 @@ project-name/
 ## Setup Steps
 
 1. `npx create-next-app {{name}} --typescript --tailwind --app`
-2. `npm install prisma @prisma/client zod`
-3. `npx prisma init`
+2. `npm install prisma @prisma/client @prisma/adapter-pg zod`
+3. `npx prisma init` (Prisma 7 adds `prisma.config.ts`; the client needs the `PrismaPg` adapter)
 4. Configure schema
 5. `npm run db:push`
 6. `npm run dev`

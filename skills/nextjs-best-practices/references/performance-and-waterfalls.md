@@ -101,15 +101,15 @@ Use for editors, charts, PDF viewers, maps, modals opened rarely. `ssr: false` i
 - Keep RSC payloads small: pass fields, not records.
 - Cross-request cache for hot data: tag-based revalidation or an LRU where `React.cache` (per request) is not enough.
 
-## 4. Dynamic vs Cached Data (Next 15)
+## 4. Dynamic vs Cached Data (Next 15 and 16)
 
 | Goal | How |
 |---|---|
 | Always fresh (default) | `fetch(url)` with no options, or `cache: 'no-store'` |
 | Static at build | `fetch(url, { cache: 'force-cache' })` or `export const dynamic = 'force-static'` |
 | Time-based refresh (ISR) | `fetch(url, { next: { revalidate: 60 } })` or `export const revalidate = 60` |
-| On-demand refresh | `next: { tags: ['posts'] }` then `revalidateTag('posts')` / `revalidatePath('/posts')` in an action |
-| Opt a function into caching | `use cache` directive (requires `cacheComponents`; check the Next version and config) |
+| On-demand refresh | `next: { tags: ['posts'] }` then `revalidateTag('posts', 'max')` (Next 16; one-argument form is deprecated) / `revalidatePath('/posts')`; `updateTag('posts')` in a Server Action when the user must see their own write |
+| Opt a function into caching | `use cache` directive with `cacheLife` / `cacheTag` (requires `cacheComponents: true`, Next 16; with it on, use these instead of route segment config such as `dynamic` / `revalidate`) |
 
 Reading `cookies()`, `headers()`, `searchParams` or using `no-store` makes that route dynamic. Isolate such reads in small Suspense-wrapped components to keep the rest cacheable.
 
@@ -126,7 +126,7 @@ import Image from 'next/image';
 
 ## 6. Development and Rendering
 
-- Turbopack: `next dev --turbo` (default dev bundler on newer Next versions; verify).
+- Turbopack: default bundler for `next dev` and `next build` in Next 16 (opt out with `--webpack`); on Next 15 use `next dev --turbopack`.
 - Static shell + streaming via Suspense / PPR for pages mixing static and personalized content.
 - Move work off the critical path: `after()`, `requestIdleCallback`, deferred scripts.
 

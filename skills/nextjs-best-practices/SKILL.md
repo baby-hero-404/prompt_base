@@ -7,15 +7,15 @@ references: [server-components-and-actions.md, performance-and-waterfalls.md, re
 
 # Next.js Best Practices
 
-> **Baseline: Next.js 15+ / React 19, App Router.** Server Components by default. Fix network and bundle problems before touching JavaScript micro-optimizations.
+> **Baseline: Next.js 16 (15 still common) / React 19.2, App Router.** Server Components by default. Fix network and bundle problems before touching JavaScript micro-optimizations.
 
 ---
 
 ## Step 0: Read the project first (MANDATORY)
 
 1. Read `package.json`: `next`, `react` majors, `babel-plugin-react-compiler`, data libs (SWR, React Query), validation (Zod), auth library.
-2. Read `next.config.*`: `reactCompiler`, `cacheComponents` / `experimental.ppr`, `experimental.optimizePackageImports`, image config.
-3. Follow the version you find. On Next 14 or earlier, `params`, `cookies()`, `headers()` are synchronous and fetch is cached by default; on 15+ they are async and fetch is uncached by default. Next 16 projects may use `use cache` with `cacheComponents`.
+2. Read `next.config.*`: `reactCompiler`, `cacheComponents` (Next 16; `experimental.ppr` and `experimental.dynamicIO` are removed), `experimental.optimizePackageImports`, image config. Look for `proxy.ts` (Next 16) or `middleware.ts` (deprecated).
+3. Follow the version you find. On Next 14 or earlier, `params`, `cookies()`, `headers()` are synchronous and fetch is cached by default; on 15+ they are async and fetch is uncached by default. Next 16: sync access to `params` / `cookies()` / `headers()` is removed, `middleware.ts` becomes `proxy.ts` (export `proxy`), `revalidateTag(tag, profile)` needs a `cacheLife` profile, `next lint` is gone (run ESLint or Biome directly), Turbopack is the default bundler, and projects may use `use cache` with `cacheComponents`.
 4. Prefer existing project conventions (folder layout, auth helper, validation schema style) over the defaults here.
 
 ## NEVER Do (React and Next.js)
@@ -82,7 +82,8 @@ Organization: route groups `(name)` group without changing the URL; parallel rou
 ### Data and Mutations
 - Reads: fetch in Server Components (parallel, see references). No `useEffect` fetching; on the client use SWR or React Query.
 - Writes: Server Actions with `useActionState` for forms. **A Server Action is a public endpoint**: authenticate, authorize and validate (Zod) inside it.
-- `(await cookies())`, `(await headers())` in Next 15+.
+- `(await cookies())`, `(await headers())` in Next 15+ (required in 16).
+- After a write in a Server Action: `updateTag(tag)` for read-your-writes, `revalidateTag(tag, 'max')` for stale-while-revalidate, `refresh()` for uncached data (Next 16).
 - Non-critical work after the response (logging, analytics, audit): `after()` from next/server.
 
 ### Loading, Errors, Suspense
@@ -95,7 +96,7 @@ Give every data-dependent segment a `loading.tsx` or a `<Suspense fallback>`, an
 | `'use client'` at the top of every file | Server by default, client at the leaves |
 | Sequential `await` for independent data | `Promise.all` or sibling components under Suspense |
 | Barrel imports from icon/UI libraries | `optimizePackageImports` or direct imports |
-| Trusting middleware or layout for action auth | Check session inside each action |
+| Trusting `proxy.ts` (middleware) or layout for action auth | Check session inside each action |
 | `useEffect` + `useState` to fetch or derive | Server fetch, SWR/Query, or compute in render |
 | Passing a whole DB row to a Client Component | Pass the fields it renders |
 | Module-level mutable variables holding request data | Pass data through props or `React.cache` |

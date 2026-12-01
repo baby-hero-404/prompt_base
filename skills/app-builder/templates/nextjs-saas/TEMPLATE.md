@@ -9,8 +9,8 @@ description: Next.js SaaS template principles. Auth, payments, email.
 
 | Component | Technology |
 |-----------|------------|
-| Framework | Next.js 14 (App Router) |
-| Auth | NextAuth.js v5 |
+| Framework | Next.js 16 (App Router) |
+| Auth | Better Auth (Auth.js is now maintained by the Better Auth team; Better Auth is recommended for new projects) |
 | Payments | Stripe |
 | Database | PostgreSQL + Prisma |
 | Email | Resend |
@@ -29,14 +29,14 @@ project-name/
 │   │   ├── (dashboard)/ # Protected routes
 │   │   ├── (marketing)/ # Landing, pricing
 │   │   └── api/
-│   │       ├── auth/[...nextauth]/
+│   │       ├── auth/[...all]/   # toNextJsHandler(auth)
 │   │       └── webhooks/stripe/
 │   ├── components/
 │   │   ├── auth/
 │   │   ├── billing/
 │   │   └── dashboard/
 │   ├── lib/
-│   │   ├── auth.ts      # NextAuth config
+│   │   ├── auth.ts      # Better Auth config (prismaAdapter)
 │   │   ├── stripe.ts    # Stripe client
 │   │   └── email.ts     # Resend client
 │   └── config/
@@ -50,7 +50,7 @@ project-name/
 
 | Feature | Implementation |
 |---------|---------------|
-| Auth | NextAuth + OAuth |
+| Auth | Better Auth + OAuth |
 | Subscriptions | Stripe Checkout |
 | Billing Portal | Stripe Portal |
 | Webhooks | Stripe events |
@@ -73,7 +73,8 @@ project-name/
 | Variable | Purpose |
 |----------|---------|
 | DATABASE_URL | Prisma |
-| NEXTAUTH_SECRET | Auth |
+| BETTER_AUTH_SECRET | Auth |
+| BETTER_AUTH_URL | Auth base URL |
 | STRIPE_SECRET_KEY | Payments |
 | STRIPE_WEBHOOK_SECRET | Webhooks |
 | RESEND_API_KEY | Email |
@@ -83,7 +84,7 @@ project-name/
 ## Setup Steps
 
 1. `npx create-next-app {{name}} --typescript --tailwind --app`
-2. Install: `npm install next-auth @auth/prisma-adapter stripe resend`
+2. Install: `npm install better-auth stripe resend`, then `npx @better-auth/cli generate` for the Prisma schema
 3. Setup Stripe products/prices
 4. Configure environment
 5. `npm run db:push`
@@ -96,5 +97,5 @@ project-name/
 
 - Route groups for layout separation
 - Stripe webhooks for subscription sync
-- NextAuth with Prisma adapter
+- Better Auth with its Prisma adapter (`better-auth/adapters/prisma`)
 - Email templates with React Email

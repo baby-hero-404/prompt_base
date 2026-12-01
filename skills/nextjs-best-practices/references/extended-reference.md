@@ -20,7 +20,7 @@
 
 | Layer | Control |
 |-------|---------|
-| Request | `fetch` options (uncached by default in Next 15) |
+| Request | `fetch` options (uncached by default since Next 15) |
 | Data | `use cache` directive, `revalidateTag` |
 | Full route | Route segment config (`export const dynamic`) |
 

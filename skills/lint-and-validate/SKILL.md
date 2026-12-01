@@ -29,7 +29,7 @@ allowed-tools: Read, Glob, Grep, Bash
 ## Error Handling
 - If `lint` fails: Fix the style or syntax issues immediately.
 - If `tsc` fails: Correct type mismatches before proceeding.
-- If no tool is configured: Check the project root for `.eslintrc`, `tsconfig.json`, `pyproject.toml` and suggest creating one.
+- If no tool is configured: Check the project root for `eslint.config.*` (flat config; ESLint 10 no longer reads `.eslintrc*`), `biome.json`, `tsconfig.json`, `pyproject.toml` and suggest creating one.
 - For unused code, files, and dependencies, see the tool table in `dead-code-removal`.
 
 ---

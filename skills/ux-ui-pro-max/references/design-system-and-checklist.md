@@ -83,7 +83,7 @@ python3 --version || python --version
 ```bash
 python3 skills/ux-ui-pro-max/scripts/search.py "<product_type> <industry> <keywords>" --design-system [-p "Project Name"]
 ```
-3. **Supplement with detailed searches** as needed (see [extended-reference.md](references/extended-reference.md))
+3. **Supplement with detailed searches** as needed (see [extended-reference.md](extended-reference.md))
 4. **Get stack guidelines** (default: html-tailwind):
 ```bash
 python3 skills/ux-ui-pro-max/scripts/search.py "<keyword>" --stack html-tailwind

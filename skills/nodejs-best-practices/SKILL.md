@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 
 # Node.js Best Practices
 
-> Principles and decision-making for Node.js development in 2025.
+> Principles and decision-making for Node.js development (checked 2026-12-01: Node.js 26 is the latest LTS, 22 and 24 are still LTS).
 > **Learn to THINK, not memorize code patterns.**
 
 ---
@@ -21,7 +21,7 @@ This skill teaches **decision-making principles**, not fixed code to copy.
 
 ---
 
-## 1. Framework Selection (2025)
+## 1. Framework Selection
 
 ### Decision Tree
 
@@ -37,8 +37,8 @@ What are you building?
 ├── Enterprise/Team familiarity
 │   └── NestJS (structured, DI, decorators)
 │
-├── Legacy/Stable/Maximum ecosystem
-│   └── Express (mature, most middleware)
+├── Stable/Maximum ecosystem
+│   └── Express 5 (mature, most middleware, async errors handled)
 │
 └── Full-stack with frontend
     └── Next.js API Routes or tRPC
@@ -48,7 +48,7 @@ What are you building?
 
 | Factor | Hono | Fastify | Express |
 |--------|------|---------|---------|
-| **Best for** | Edge, serverless | Performance | Legacy, learning |
+| **Best for** | Edge, serverless | Performance | Existing apps, ecosystem, learning |
 | **Cold start** | Fastest | Fast | Moderate |
 | **Ecosystem** | Growing | Good | Largest |
 | **TypeScript** | Native | Excellent | Good |
@@ -62,14 +62,15 @@ What are you building?
 
 ---
 
-## 2. Runtime Considerations (2025)
+## 2. Runtime Considerations
 
 ### Native TypeScript
 
 ```
-Node.js 22+: --experimental-strip-types
-├── Run .ts files directly
-├── No build step needed for simple projects
+Node.js 22.18+ / 24+: type stripping on by default (no flag)
+├── Run .ts files directly: `node app.ts`
+├── Erasable syntax only (no enums, parameter properties): set `erasableSyntaxOnly`
+├── No type checking: still run `tsc --noEmit` in CI
 └── Consider for: scripts, simple APIs
 ```
 
@@ -84,7 +85,7 @@ ESM (import/export)
 
 CommonJS (require)
 ├── Legacy compatibility
-├── More npm packages support
+├── Can `require()` ESM since Node.js 22.12
 └── Use for: existing codebases, some edge cases
 ```
 
@@ -148,7 +149,7 @@ For less-frequently-needed detail, see [`references/extended-reference.md`](refe
 - 8. Testing Principles
 - Test Strategy Selection
 - What to Test (Priorities)
-- Built-in Test Runner (Node.js 22+)
+- Built-in Test Runner (`node --test`, stable)
 - 10. Anti-Patterns to Avoid
 - ❌ DON'T:
 - ✅ DO:

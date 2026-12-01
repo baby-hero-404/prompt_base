@@ -311,8 +311,34 @@ def analyse(skills: dict[str, Skill], events: list[Event], workflows: set[str], 
     return workflow_uses, unknown, agent_uses
 
 
+def unknown_status(root: Path, names: list[str]) -> dict[str, str]:
+    """Why a loaded name is not in skills/: archived here, removed in git (with date), or external."""
+    status = {}
+    for name in names:
+        if (root / "archive" / "skills" / name / "SKILL.md").exists():
+            status[name] = "archived"
+        elif removed := git_date(["log", "-1", "--diff-filter=D", "--format=%cs", "--",
+                                  f"skills/{name}/SKILL.md"], root):
+            status[name] = f"removed {removed}"
+        else:
+            status[name] = "external"
+    return status
+
+
+def held_by_unused_agents(skills: dict[str, Skill], agent_uses: Counter) -> list[str]:
+    """UNUSED-DEPENDED skills whose every referrer is an agent nobody used: archive candidates."""
+    def unused_agent(ref: str) -> bool:
+        kind, _, name = ref.partition(":")
+        return kind in {"agent", "agent-text"} and not agent_uses[name]
+
+    return sorted(s.name for s in skills.values() if s.recommendation == "UNUSED-DEPENDED"
+                  and all(unused_agent(r) for r in s.referenced_by))
+
+
 def render(skills: dict[str, Skill], agents: dict[str, Agent], workflow_uses: Counter, unknown: Counter,
-           agent_uses: Counter, first_seen: dict[str, date], today: date, days: int, stale_days: int) -> str:
+           agent_uses: Counter, first_seen: dict[str, date], today: date, days: int, stale_days: int,
+           status: dict[str, str] | None = None) -> str:
+    status = status or {}
     since = today - timedelta(days=days)
     rows = sorted(skills.values(), key=lambda s: (ORDER.index(s.recommendation), -sum(s.uses.values()), s.name))
     counts = Counter(s.recommendation for s in rows)
@@ -326,7 +352,12 @@ def render(skills: dict[str, Skill], agents: dict[str, Agent], workflow_uses: Co
         out.append(f"- **Provisional:** history shorter than the window for: {', '.join(short) or 'all agents'}.")
     out += [f"- Skills: {len(rows)}; every session loads ~{sum(s.description_tokens for s in rows)} description tokens.",
             "- Recommendations: " + ", ".join(f"{k} {counts[k]}" for k in ORDER if counts[k]) + ".",
-            f"- Archiving every ARCHIVE row saves ~{archive_tokens} tokens per session (descriptions only).", "",
+            f"- Archiving every ARCHIVE row saves ~{archive_tokens} tokens per session (descriptions only)."]
+    held = held_by_unused_agents(skills, agent_uses)
+    if held:
+        out.append("- UNUSED-DEPENDED held up only by unused agents (archive with `DROP_AGENT_REFS=1`): "
+                   + ", ".join(held) + ".")
+    out += ["",
             "| Skill | Uses | Claude | Codex | Antigravity | Last used | Maint. reads | Desc tok | SKILL.md tok "
             "| Refs tok | Reviewed | Referenced by | Recommendation |",
             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -352,7 +383,7 @@ def render(skills: dict[str, Skill], agents: dict[str, Agent], workflow_uses: Co
     out += ["", "## Workflows (slash commands) used in the window", ""]
     out += [f"- `/{name}`: {n}" for name, n in workflow_uses.most_common()] or ["- none recorded"]
     out += ["", "## Loaded names not in `skills/` (renamed, archived, or external)", ""]
-    out += [f"- `{name}`: {n}" for name, n in unknown.most_common()] or ["- none"]
+    out += [f"- `{name}`: {n} ({status.get(name, 'external')})" for name, n in unknown.most_common()] or ["- none"]
     out += ["", "## Meaning", "",
             "- **NEW**: younger than the window; judge later.",
             "- **ARCHIVE**: no use in the window and nothing references it: `make skill-archive SKILL=<name>` after review.",
@@ -388,15 +419,19 @@ def main(argv: list[str] | None = None) -> int:
     for agent in agents.values():
         agent.uses = agent_uses[agent.name]
         agent.recommendation = classify_agent(agent, today, args.days)
+    status = unknown_status(ROOT, list(unknown))
 
     if args.json:
         data = [{**asdict(s), "uses": dict(s.uses)} for s in skills.values()]
         print(json.dumps({"date": str(today), "days": args.days, "first_seen": first_seen, "skills": data,
                           "agent_details": [asdict(a) for a in agents.values()],
-                          "workflows": dict(workflow_uses), "agents": dict(agent_uses), "unknown": dict(unknown)},
+                          "workflows": dict(workflow_uses), "agents": dict(agent_uses), "unknown": dict(unknown),
+                          "unknown_status": status,
+                          "held_by_unused_agents": held_by_unused_agents(skills, agent_uses)},
                          indent=2, default=str))
         return 0
-    report = render(skills, agents, workflow_uses, unknown, agent_uses, first_seen, today, args.days, args.stale_days)
+    report = render(skills, agents, workflow_uses, unknown, agent_uses, first_seen, today, args.days,
+                    args.stale_days, status)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(report)

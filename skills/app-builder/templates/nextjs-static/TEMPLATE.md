@@ -9,12 +9,12 @@ description: Next.js static site template principles. Landing pages, portfolios,
 
 | Component | Technology |
 |-----------|------------|
-| Framework | Next.js 14 (Static Export) |
+| Framework | Next.js 16 (Static Export) |
 | Language | TypeScript |
 | Styling | Tailwind CSS |
-| Animations | Framer Motion |
+| Animations | Motion (formerly Framer Motion) |
 | Icons | Lucide React |
-| SEO | Next SEO |
+| SEO | Next.js Metadata API (built in) |
 
 ---
 
@@ -80,7 +80,7 @@ const nextConfig = {
 ## Setup Steps
 
 1. `npx create-next-app {{name}} --typescript --tailwind --app`
-2. Install: `npm install framer-motion lucide-react next-seo`
+2. Install: `npm install motion lucide-react` (SEO through the built-in Metadata API)
 3. Configure static export
 4. Create sections
 5. `npm run dev`
@@ -101,6 +101,6 @@ const nextConfig = {
 ## Best Practices
 
 - Static export for maximum performance
-- Framer Motion for premium animations
+- Motion (`motion/react`) for premium animations
 - Responsive mobile-first design
 - SEO metadata on every page

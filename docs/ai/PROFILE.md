@@ -9,8 +9,8 @@
 **Key Components:**
 - **Rules (`GEMINI.md` / `CLAUDE.md`):** Persistent, self-contained rule governance loaded into every session (Classifier, Socratic gate, Supply chain security, Code hygiene).
 - **Workflows (`global_workflows/`):** 19 on-demand operational modes triggered via slash commands (`/plan`, `/review`, `/create`, `/create-skill`, `/build-skill`, `/debug`, `/init-context`, `/init-memory`, etc.).
-- **Skills (`skills/`):** 45 auto-triggered domain knowledge modules, one flat folder each (`skills/<name>/`), loaded via progressive disclosure.
-- **Agents (`agents/`):** 5 specialist personas (`project-planner`, `frontend-specialist`, `backend-specialist`, `database-architect`, `debugger`); unused ones are archived in `archive/agents/`.
+- **Skills (`skills/`):** 42 auto-triggered domain knowledge modules, one flat folder each (`skills/<name>/`), loaded via progressive disclosure.
+- **Agents (`agents/`):** 4 specialist personas (`project-planner`, `frontend-specialist`, `backend-specialist`, `database-architect`); unused ones are archived in `archive/agents/`.
 - **Registry (`registry.min.json`):** Unified, minified discovery index for zero-cost discovery.
 - **5-Tier Quality Gate Pipeline:** Tier 1 Lint (`skill_lint.py`), Tier 2 Trigger test (`trigger_test.py`), Tier 0 Contract (`skill_contract.py`), Tier 3 Golden Eval (`golden_eval.py`), Tier 4 Journal (`skill-feedback.md`).
 - **Context Memory Engine:** Opt-in long-term memory tier for ADR extraction via `PreCompact` hooks and semantic recall via `UserPromptSubmit` hooks (`tools/`, `scripts/`).
@@ -26,7 +26,7 @@
 - `GEMINI.md` / `CLAUDE.md`: Global rule definitions and security constraints
 - `ARCHITECTURE.md`: Master architecture specification and file dependency matrix
 - `registry.min.json`: Unified discovery index of all skills, agents, and workflows
-- `agents/`: 14 Specialist agent definitions
+- `agents/`: 4 Specialist agent definitions
 - `global_workflows/`: On-demand slash command workflow procedures
 - `skills/`: Auto-triggered knowledge modules
 - `scripts/`: Automation scripts (linters, registry generator, installer, triggers)

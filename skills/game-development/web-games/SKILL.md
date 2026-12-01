@@ -29,28 +29,28 @@ What type of game?
     └── Custom → Raw Canvas/WebGL
 ```
 
-### Comparison (2025)
+### Comparison
 
 | Framework | Type | Best For |
 |-----------|------|----------|
 | **Phaser 4** | 2D | Full game features |
 | **PixiJS 8** | 2D | Rendering, UI |
 | **Three.js** | 3D | Visualizations, lightweight |
-| **Babylon.js 7** | 3D | Full engine, XR |
+| **Babylon.js 9** | 3D | Full engine, XR |
 
 ---
 
 ## 2. WebGPU Adoption
 
-### Browser Support (2025)
+### Browser Support (caniuse, checked 2026-12-01)
 
 | Browser | Support |
 |---------|---------|
 | Chrome | ✅ Since v113 |
 | Edge | ✅ Since v113 |
-| Firefox | ✅ Since v131 |
-| Safari | ✅ Since 18.0 |
-| **Total** | **~73%** global |
+| Firefox | ⚠️ Windows since v141; other platforms rolling out |
+| Safari | ✅ Since 26.0 (iOS full, macOS partial) |
+| **Total** | **~89%** global (full + partial) |
 
 ### Decision
 

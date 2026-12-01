@@ -107,7 +107,7 @@ When the user says "run final checks" or similar:
 | Audit | Run project's native test and lint suite (e.g. `make test`, `pytest`, `npm test`) |
 | Deploy | Run deployment or pre-flight verification script if configured |
 
-## Agents (5)
+## Agents (4)
 
 | Agent | Domain |
 |---|---|
@@ -115,7 +115,6 @@ When the user says "run final checks" or similar:
 | `backend-specialist` | Server-side & database logic |
 | `frontend-specialist` | Web UI/UX & growth |
 | `database-architect` | Schema & query optimization |
-| `debugger` | Root cause investigation |
 
 ## Critical rules (repeated on purpose)
 

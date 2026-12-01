@@ -117,7 +117,7 @@ Where to validate:
 
 - [ ] **Input validation**: All inputs validated
 - [ ] **Parameterized queries**: No string concatenation for SQL
-- [ ] **Password hashing**: bcrypt or argon2
+- [ ] **Password hashing**: Argon2id (bcrypt only in existing systems)
 - [ ] **JWT verification**: Always verify signature and expiry
 - [ ] **Rate limiting**: Protect from abuse
 - [ ] **Security headers**: Helmet.js or equivalent
@@ -157,7 +157,7 @@ Trust nothing:
 3. **Error handling**: What happens when things fail?
 4. **Not worth testing**: Framework code, trivial getters
 
-### Built-in Test Runner (Node.js 22+)
+### Built-in Test Runner (`node --test`, stable)
 
 ```
 node --test src/**/*.test.ts

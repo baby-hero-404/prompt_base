@@ -34,7 +34,7 @@ Rules:
 | Interactive refetch, polling, optimistic UI on the client | SWR or React Query (request dedup, cache) |
 | Never | `useEffect` + `fetch` + `useState` for initial data |
 
-Caching in Next 15: `fetch` is **uncached by default**. Opt in with `cache: 'force-cache'` or `next: { revalidate: 60, tags: ['posts'] }`. Route-level and `use cache` details live in `references/extended-reference.md`.
+Caching in Next 15+: `fetch` is **uncached by default**. Opt in with `cache: 'force-cache'` or `next: { revalidate: 60, tags: ['posts'] }`. Route-level and `use cache` details live in `references/extended-reference.md`.
 
 ### Parallel Fetching
 Server Components run sequentially down the tree. An `await` in a parent delays its children.
@@ -177,7 +177,7 @@ Works in Server Actions, Route Handlers and Server Components. It runs even if t
 
 | Method | Use |
 |---|---|
-| GET | Read (uncached by default in Next 15; opt in with `export const dynamic = 'force-static'`) |
+| GET | Read (uncached by default since Next 15; opt in with `export const dynamic = 'force-static'`, or `use cache` under `cacheComponents`) |
 | POST | Create, webhooks |
 | PUT / PATCH | Update |
 | DELETE | Remove |

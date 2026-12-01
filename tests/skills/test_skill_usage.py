@@ -123,6 +123,22 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(skills["foo"].recommendation, "ARCHIVE")
 
 
+class HeldByUnusedAgentsTest(unittest.TestCase):
+    def test_only_unused_agents_is_listed(self):
+        skills = {"foo": make_skill(referenced_by=["agent:debugger", "agent-text:debugger"],
+                                    recommendation="UNUSED-DEPENDED")}
+        self.assertEqual(skill_usage.held_by_unused_agents(skills, Counter()), ["foo"])
+
+    def test_workflow_reference_or_used_agent_keeps_it_off_the_list(self):
+        skills = {
+            "foo": make_skill(name="foo", referenced_by=["agent:debugger", "workflow:create"],
+                              recommendation="UNUSED-DEPENDED"),
+            "bar": make_skill(name="bar", referenced_by=["agent:planner"], recommendation="UNUSED-DEPENDED"),
+            "baz": make_skill(name="baz", referenced_by=["agent:debugger"], recommendation="KEEP"),
+        }
+        self.assertEqual(skill_usage.held_by_unused_agents(skills, Counter(planner=2)), [])
+
+
 RULES = """## Rules
 
 R1.
@@ -177,6 +193,17 @@ class RepoTest(unittest.TestCase):
         self.assertEqual(refs["architecture"], ["agent:helper"])  # "the architecture" in a workflow is prose
         self.assertEqual(refs["foo"], ["agent:helper", "skill:bar"])
         self.assertEqual(refs["bar"], ["agent:reviewer"])
+
+    def test_unknown_names_are_archived_removed_or_external(self):
+        git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.com"]
+        subprocess.run(["git", "rm", "-rq", "skills/bar"], cwd=self.root, check=True)
+        subprocess.run([*git, "commit", "-qm", "drop bar"], cwd=self.root, check=True)
+        (self.root / "archive" / "skills" / "old").mkdir(parents=True)
+        (self.root / "archive" / "skills" / "old" / "SKILL.md").write_text("---\nname: old\n---\n")
+        status = skill_usage.unknown_status(self.root, ["old", "bar", "elsewhere"])
+        self.assertEqual(status["old"], "archived")
+        self.assertRegex(status["bar"], r"^removed \d{4}-\d{2}-\d{2}$")
+        self.assertEqual(status["elsewhere"], "external")
 
     def test_review_date_from_frontmatter_and_invalid_value(self):
         skill = self.root / "skills" / "bar"

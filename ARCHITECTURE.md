@@ -108,19 +108,18 @@ Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain 
 
 ---
 
-## 🤖 Agents (5)
+## 🤖 Agents (4)
 
 | Category    | Agents                                                                 |
 | ----------- | ---------------------------------------------------------------------- |
 | **Plan**    | `project-planner` (used by `/create`, `/orchestrate`)                  |
 | **Dev**     | `frontend-specialist`, `backend-specialist`, `database-architect`      |
-| **Quality** | `debugger`                                                             |
 
 Unused agents are archived in `archive/agents/` (`make agent-archive` / `make agent-restore`); see Lifecycle below.
 
 ---
 
-## 🧠 Skills (45)
+## 🧠 Skills (42)
 
 ### Core
 
@@ -147,9 +146,8 @@ Unused agents are archived in `archive/agents/` (`make agent-archive` / `make ag
 | ----------- | ----------------------------------------------------------------------------------- |
 | **Testing** | `testing-patterns`, `tdd-workflow`, `webapp-testing`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
 | **Security**| `vulnerability-scanner`                           |
-| **Growth**  | `geo-fundamentals`                                              |
 | **Ops**     | `deployment-procedures`    |
-| **Meta & Dev**| `documentation-templates`, `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `systematic-debugging`, `makefile-standards`, `antigravity-ops` |
+| **Meta & Dev**| `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `makefile-standards`, `antigravity-ops` |
 | **Cleanup**   | `codebase-cleanup` (repo-wide sweep), `code-cleanup`, `code-simplifier`, `dead-code-removal`, `code-review` (final diff), `architecture-audit`, `test-hygiene` |
 
 ---
@@ -319,7 +317,6 @@ Create SKILL.md → Register in registry.min.json → make audit
 | Web App     | `frontend-specialist` | UI/UX & Growth |
 | API         | `backend-specialist`  | API & Logic    |
 | Data        | `database-architect`  | Schema & Queries |
-| Bugs        | `debugger`            | Quality        |
 
 ## Skill Quality Gates
 
