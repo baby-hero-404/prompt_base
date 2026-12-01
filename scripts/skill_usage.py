@@ -184,7 +184,7 @@ def mention_pattern(name: str, noun: str) -> re.Pattern:
 
 
 def dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
-    """Who references each skill: agent `skills:` lists, workflows, other skills."""
+    """Who references each skill: agent `skills:` lists, agent bodies, other skills."""
     refs: dict[str, set[str]] = defaultdict(set)
     for agent in (root / "agents").glob("*.md"):
         m = re.search(r"^skills:\s*(.+)$", agent.read_text(errors="ignore"), re.MULTILINE)
@@ -192,7 +192,6 @@ def dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
             refs[name].add(f"agent:{agent.stem}")
     # Agent bodies (below the frontmatter) count separately: --drop-agent-refs only edits `skills:` lines.
     sources = [(f"agent-text:{p.stem}", p) for p in (root / "agents").glob("*.md")]
-    sources += [(f"workflow:{p.stem}", p) for p in (root / "global_workflows").glob("*.md")]
     sources += [(f"skill:{p.relative_to(root / 'skills').parts[0]}", p) for p in (root / "skills").rglob("*.md")]
     patterns = {name: mention_pattern(name, "skill") for name in names}
     for label, path in sources:
@@ -206,11 +205,10 @@ def dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
 
 
 def agent_dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
-    """Who references each agent: workflows, skills, other agents. The Agents table in
+    """Who references each agent: skills and other agents. The Agents table in
     the rule files lists every agent and is maintained by the archive tool, so it is not a dependency."""
     refs: dict[str, set[str]] = defaultdict(set)
-    sources = [(f"workflow:{p.stem}", p) for p in (root / "global_workflows").glob("*.md")]
-    sources += [(f"skill:{p.relative_to(root / 'skills').parts[0]}", p) for p in (root / "skills").rglob("*.md")]
+    sources = [(f"skill:{p.relative_to(root / 'skills').parts[0]}", p) for p in (root / "skills").rglob("*.md")]
     sources += [(f"agent:{p.stem}", p) for p in (root / "agents").glob("*.md")]
     patterns = {name: mention_pattern(name, "agent") for name in names}
     for label, path in sources:
@@ -284,10 +282,9 @@ def classify(skill: Skill, today: date, days: int, stale_days: int) -> str:
     return "KEEP"
 
 
-def analyse(skills: dict[str, Skill], events: list[Event], workflows: set[str], today: date, days: int,
-            stale_days: int) -> tuple[Counter, Counter, Counter]:
+def analyse(skills: dict[str, Skill], events: list[Event], today: date, days: int,
+            stale_days: int) -> tuple[Counter, Counter]:
     since = today - timedelta(days=days)
-    workflow_uses: Counter = Counter()
     unknown: Counter = Counter()
     agent_uses: Counter = Counter()
     for e in events:
@@ -299,16 +296,14 @@ def analyse(skills: dict[str, Skill], events: list[Event], workflows: set[str], 
             skill = skills[e.name]
             if e.kind == "maintenance":
                 skill.maintenance += 1
-            elif e.kind == "use":
+            elif e.kind in {"use", "command"}:  # a slash run (/name) of a skill is a use
                 skill.uses[e.agent] += 1
                 skill.last_used = max(skill.last_used or e.day, e.day)
-        elif e.name in workflows:
-            workflow_uses[e.name] += 1
         elif e.kind == "use":
             unknown[e.name] += 1
     for skill in skills.values():
         skill.recommendation = classify(skill, today, days, stale_days)
-    return workflow_uses, unknown, agent_uses
+    return unknown, agent_uses
 
 
 def unknown_status(root: Path, names: list[str]) -> dict[str, str]:
@@ -335,7 +330,7 @@ def held_by_unused_agents(skills: dict[str, Skill], agent_uses: Counter) -> list
                   and all(unused_agent(r) for r in s.referenced_by))
 
 
-def render(skills: dict[str, Skill], agents: dict[str, Agent], workflow_uses: Counter, unknown: Counter,
+def render(skills: dict[str, Skill], agents: dict[str, Agent], unknown: Counter,
            agent_uses: Counter, first_seen: dict[str, date], today: date, days: int, stale_days: int,
            status: dict[str, str] | None = None) -> str:
     status = status or {}
@@ -380,20 +375,18 @@ def render(skills: dict[str, Skill], agents: dict[str, Agent], workflow_uses: Co
                    f"| {', '.join(a.referenced_by) or '–'} | {a.recommendation} |")
     others = [f"`{n}` {c}" for n, c in agent_uses.most_common() if n not in agents]
     out += ["", "Other agents used (built in or external): " + (", ".join(others) or "none") + "."]
-    out += ["", "## Workflows (slash commands) used in the window", ""]
-    out += [f"- `/{name}`: {n}" for name, n in workflow_uses.most_common()] or ["- none recorded"]
     out += ["", "## Loaded names not in `skills/` (renamed, archived, or external)", ""]
     out += [f"- `{name}`: {n} ({status.get(name, 'external')})" for name, n in unknown.most_common()] or ["- none"]
     out += ["", "## Meaning", "",
             "- **NEW**: younger than the window; judge later.",
             "- **ARCHIVE**: no use in the window and nothing references it: `make skill-archive SKILL=<name>` after review.",
-            "- **UNUSED-DEPENDED**: no use, but an agent, workflow or skill names it. If the only references are "
+            "- **UNUSED-DEPENDED**: no use, but an agent or another skill names it. If the only references are "
             "agents with 0 uses, or passing mentions, drop the reference and archive.",
             "- **REVIEW**: used but not reviewed within the stale limit: refresh with `/build-skill`.",
             f"- **SLIM**: used and SKILL.md above ~{SLIM_TOKENS} tokens: move detail into references.",
             "- **KEEP**: used, fresh, lean.",
             "- Agents: ARCHIVE with `make agent-archive AGENT=<name>`; UNUSED-DEPENDED agents are still named by a "
-            "workflow, skill or another agent.", "",
+            "skill or another agent.", "",
             "Counts are skill loads, not proof the agent followed the skill. Antigravity and Codex count reads "
             "of installed SKILL.md files; skills preloaded by an agent's `skills:` list leave no separate trace."]
     return "\n".join(out) + "\n"
@@ -414,8 +407,7 @@ def main(argv: list[str] | None = None) -> int:
               + collect_antigravity(args.home, first_seen))
     skills = inventory(ROOT)
     agents = agent_inventory(ROOT)
-    workflows = {p.stem for p in (ROOT / "global_workflows").glob("*.md")}
-    workflow_uses, unknown, agent_uses = analyse(skills, events, workflows, today, args.days, args.stale_days)
+    unknown, agent_uses = analyse(skills, events, today, args.days, args.stale_days)
     for agent in agents.values():
         agent.uses = agent_uses[agent.name]
         agent.recommendation = classify_agent(agent, today, args.days)
@@ -425,12 +417,12 @@ def main(argv: list[str] | None = None) -> int:
         data = [{**asdict(s), "uses": dict(s.uses)} for s in skills.values()]
         print(json.dumps({"date": str(today), "days": args.days, "first_seen": first_seen, "skills": data,
                           "agent_details": [asdict(a) for a in agents.values()],
-                          "workflows": dict(workflow_uses), "agents": dict(agent_uses), "unknown": dict(unknown),
+                          "agents": dict(agent_uses), "unknown": dict(unknown),
                           "unknown_status": status,
                           "held_by_unused_agents": held_by_unused_agents(skills, agent_uses)},
                          indent=2, default=str))
         return 0
-    report = render(skills, agents, workflow_uses, unknown, agent_uses, first_seen, today, args.days,
+    report = render(skills, agents, unknown, agent_uses, first_seen, today, args.days,
                     args.stale_days, status)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

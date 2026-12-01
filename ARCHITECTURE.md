@@ -2,124 +2,82 @@
 
 ## 📋 Overview
 
-Prompt Base is a **global-only** modular framework installed in `~/.gemini`, `~/.claude`, and `~/.codex`. It consists of **3 component types** and supporting infrastructure:
+Prompt Base is a global framework of **rules** and **skills** for Claude Code, Antigravity and Codex CLI. Any individual installs it once with `make install`; nothing in the repo is personal. Project memory is not part of the framework: it lives in each project (`docs/ai/`, opt-in).
 
-| Component | Count | Purpose |
-|-----------|-------|---------|
-| **Rules** | 1 file | Persistent behavior (`GEMINI.md`, `CLAUDE.md`, or `AGENTS.md`) |
-| **Workflows** | 19 | On-demand slash command procedures |
-| **Skills** | 45 | Auto-triggered knowledge modules |
-| **Agents** | 5 | Specialist AI personas |
-
----
-
-## 🏗️ 3 Component Types
-
-### 1. Rules (Always Active)
-
-- **File**: `~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, or `~/.codex/AGENTS.md`
-- **Purpose**: Define how the agent always behaves — coding style, safety constraints, architecture patterns.
-- **Scope**: Applied to ALL projects automatically.
-
-### 2. Workflows (On-Demand Modes)
-
-- **Path**: `~/.gemini/config/global_workflows/*.md`
-- **Purpose**: Define how the agent behaves temporarily, triggered via slash commands.
-- **Activation**: `/plan`, `/review`, `/create`, `/debug`, etc.
-- **Scope**: Global — available in all workspaces.
-
-### 3. Skills (Auto-Triggered)
-
-- **Path**: `~/.gemini/config/skills/*/SKILL.md`
-- **Purpose**: Specialized knowledge modules automatically invoked when relevant.
-- **Activation**: Keyword matching via `registry.min.json`.
-- **Scope**: Global — available in all workspaces.
+| Component | Count | Source | Purpose |
+|-----------|-------|--------|---------|
+| **Rules** | 1 file | `AGENTS.md` | Always-on behavior: request classification, safety, R1–R11 |
+| **Skills** | 53 | `skills/*/SKILL.md` | Knowledge and procedures; 11 of them run only when called by name |
+| **Agents** | 0 | `agents/*.md` | Optional Claude Code subagents (persona agents archived) |
+| **Shared tools** | — | `tools/*.py` | Memory, trust list and verify gate, used by hooks and skills |
 
 ---
 
-## 📁 Directory Structure
+## 🏗️ Components
 
-All documentation uses `{FRAMEWORK_ROOT}` as a placeholder that resolves to `~/.gemini`, `~/.claude`, or `~/.codex`.
+### 1. Rules (always active)
+
+- **Source**: `AGENTS.md`, the single source. `CLAUDE.md` in the repo only contains `@AGENTS.md`.
+- **Installed**: `scripts/render_rules.py` renders it per tool (title, that tool's Layout column, tool paths) into `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md` and `~/.codex/AGENTS.md`, between `<!-- prompt-base:start -->` / `<!-- prompt-base:end -->` markers. Text outside the markers is the user's.
+- **Personal layer**: optional `~/.agents/personal.md` (template `docs/personal-template.md`), appended to the block as "Personal preferences". Read, never written, never in the repo.
+
+### 2. Skills
+
+- **Format**: [Agent Skills](https://agentskills.io) `SKILL.md` with `name` + `description` frontmatter; references and scripts beside it.
+- **Activation**: each tool keeps every skill's description in context and loads the body when the task matches (progressive disclosure). No registry lookup at run time.
+- **Run by name only** (former slash workflows): `brainstorm`, `build-skill`, `cleanup`, `create`, `create-skill`, `debug`, `deploy`, `enhance`, `init-context`, `init-memory`, `record-decision`. They carry `disable-model-invocation: true` (Claude Code) and `agents/openai.yaml` with `allow_implicit_invocation: false` (Codex); Antigravity has no such flag, so their descriptions say "Only on explicit request".
+- **Run**: `/<name>` in Claude Code and Antigravity, `$<name>` or `/skills` in Codex.
+
+### 3. Agents (optional)
+
+Claude Code subagents in `agents/*.md`, installed to `~/.claude/agents/`. The repo currently ships none: the four persona agents were replaced by skills plus the built-in Explore / Plan / general-purpose subagents (`skills/app-builder/build-pipeline.md`). Archived agents live in `archive/agents/` (`make agent-archive` / `make agent-restore`).
+
+---
+
+## 📁 Repository Structure
 
 ```
-{FRAMEWORK_ROOT}/                          (~/.gemini, ~/.claude, or ~/.codex)
-├── GEMINI.md / CLAUDE.md / AGENTS.md      ← Rules (always active, all projects — persona, classifier, memory rules folded in)
-├── ARCHITECTURE.md                        ← This file
-├── registry.min.json                      ← Unified metadata index
-│
-├── agents/                                ← 5 Specialist Agent definitions
-│   ├── project-planner.md
-│   ├── frontend-specialist.md
-│   ├── backend-specialist.md
-│   └── ...
-│
-├── global_workflows/                              ← Workflows (slash commands)
-│   ├── brainstorm.md
-│   ├── plan.md
-│   ├── create.md
-│   ├── debug.md
-│   ├── deploy.md
-│   ├── enhance.md
-│   ├── init-context.md
-│   ├── init-memory.md
-│   ├── orchestrate.md
-│   ├── record-decision.md
-│   ├── restructure.md
-│   ├── review.md
-│   ├── status.md
-│   ├── test.md
-│   ├── deep-solve.md
-│   └── ux-ui-pro.md
-│
-├── skills/                                ← Skills (auto-trigger)
-│   ├── core/                              ← Core skills (9)
-│   ├── tech/                              ← Technology skills (16)
-│   ├── process/                           ← Process skills (24+)
-│   └── custom/                            ← Custom/user skills
-│
-├── evals/                                 ← Evaluation suites & pricing
-│   ├── golden/                            ← Golden tasks and judge template
-│   └── pricing.json                       ← Model pricing configuration (user-maintained)
-│
-└── projects/                               ← Project templates
+prompt_base/
+├── AGENTS.md                 ← Rules, single source (rendered per tool on install)
+├── CLAUDE.md                 ← "@AGENTS.md" so Claude Code loads the rules in this repo
+├── skills/<name>/SKILL.md    ← Skills (installed; /init-memory's docs/ai templates live in skills/init-memory/templates/)
+├── agents/                   ← Optional Claude Code subagents (installed; empty now)
+├── tools/                    ← Shared runtime → ~/.agents/tools/
+├── settings.json             ← Claude Code hooks, merged into ~/.claude/settings.json
+├── hooks.gemini.json         ← Antigravity hooks, merged into ~/.gemini/config/hooks.json
+├── scripts/                  ← Install, render, quality gates, usage report (not installed)
+├── tests/, tools/tests/      ← Unit tests (make test)
+├── evals/                    ← Golden tasks, judge template, pricing (not installed)
+├── archive/                  ← Archived skills, agents, workflows (never installed)
+├── docs/                     ← Guides, OpenSpecs, discovery reports, this repo's own docs/ai memory
+└── registry.min.json         ← Build artifact for lint, trigger test, contract and usage report (not installed)
 ```
 
 ---
 
-## 📦 Installation & Distribution (Manifest Flow)
+## 📦 Install Model
 
-Prompt Base is installed globally to `~/.gemini`, `~/.claude`, and `~/.codex` using a strict, manifest-driven flow, with shared runtime centralized in `~/.agents/`:
+`make install` = `install-agents` + `install-gemini` + `install-claude` + `install-codex`.
 
-1. **`~/.agents/`**: Canonical shared home for tools (`~/.agents/tools/`), global memory (`~/.agents/prompt_base_memory/`), trust list (`~/.agents/prompt_base_trusted.txt`), and heavy virtualenv (`~/.agents/venv/`).
-2. **`install.manifest.json`**: Defines the targets, inclusion globs (`*`), and strict exclusions (`docs/`, `scripts/`, `.git*`, `Makefile`, etc.).
-3. **`scripts/install_manifest.py`**: A zero-dependency Python script that reads the manifest and performs a filtered file copy. It safely overwrites read-only destinations and prunes excluded files during traversal.
-4. **`make install`**: Sets up `~/.agents/` first, installs manifest files to all targets, symlinks `tools/` to `~/.agents/tools/`, and runs post-install assertions to guarantee `registry.min.json` and core directories were copied successfully.
+| | Claude Code | Antigravity | Codex CLI |
+|---|---|---|---|
+| Rules | `~/.claude/CLAUDE.md` | `~/.gemini/GEMINI.md` | `~/.codex/AGENTS.md` |
+| Skills | `~/.claude/skills/` | `~/.gemini/config/skills/` | `~/.agents/skills/` |
+| Agents | `~/.claude/agents/` | — | — |
+| Hooks | `~/.claude/settings.json` (merged) | `~/.gemini/config/hooks.json` (merged) | — |
 
----
-
-## 📚 The "Librarian" Pattern
-
-Prompt Base uses **Progressive Disclosure** to manage complexity. Skills remain dormant until activated.
-
-1. **Discovery**: Orchestrator consults `registry.min.json`.
-2. **Activation**: The system loads the specific `SKILL.md` required for the task.
-3. **Execution**: The specialized agent performs the task.
-4. **Pruning**: Knowledge is cleared after task completion to maintain context window efficiency.
-
----
-
-## 🤖 Agents (4)
-
-| Category    | Agents                                                                 |
-| ----------- | ---------------------------------------------------------------------- |
-| **Plan**    | `project-planner` (used by `/create`, `/orchestrate`)                  |
-| **Dev**     | `frontend-specialist`, `backend-specialist`, `database-architect`      |
-
-Unused agents are archived in `archive/agents/` (`make agent-archive` / `make agent-restore`); see Lifecycle below.
+1. **`install-agents`** copies `tools/*.py` to `~/.agents/tools/`, the shared home that also holds the memory index (`~/.agents/prompt_base_memory/`), trust list (`~/.agents/prompt_base_trusted.txt`), optional venv (`~/.agents/venv/`) and the install record.
+2. **`scripts/install.py <tool>`** (stdlib only):
+   - Renders the rules block first; broken markers or a corrupt record stop the install with nothing written.
+   - Removes the paths recorded for that tool in `~/.agents/prompt_base/installed.json`, then copies `skills/` (and `agents/` for Claude) and records what it wrote. Recorded entries outside that tool's skill/agent folders are ignored.
+   - A destination that exists but is not recorded is skipped, never overwritten.
+   - `.md` files get repo paths rewritten to installed ones (`tools/` → `~/.agents/tools/`, `skills/` → that tool's skills folder).
+   - **First run without a record** (upgrade from the old whole-folder installer): removes only what that installer wrote: names under `skills/`, `archive/skills/`, `agents/`, `archive/agents/` in the old folders, our `global_workflows/*.md`, `~/.claude/commands` links into them, the `~/.<tool>/tools` link to `~/.agents/tools`, and the exact blanket-copied files (`ARCHITECTURE.md`, `registry.min.json`, `evals/`, `tests/`, `projects/_template/`, …). It never removes `~/.claude/projects` (transcripts) or untracked files.
+3. **`scripts/install_settings.py` / `install_gemini_hooks.py`** merge hook entries into the user's settings, keeping the user's own entries.
 
 ---
 
-## 🧠 Skills (42)
+## 🧠 Skills (53)
 
 ### Core
 
@@ -152,29 +110,21 @@ Unused agents are archived in `archive/agents/` (`make agent-archive` / `make ag
 
 ---
 
-## 🔄 Workflows (19)
+### Run by name
 
-| Command         | Description                   |
-| --------------- | ----------------------------- |
-| `/brainstorm`   | Socratic discovery            |
-| `/create`       | Create new features           |
-| `/debug`        | Debug issues                  |
-| `/deploy`       | Deploy application            |
-| `/enhance`      | Improve existing code         |
-| `/orchestrate`  | Multi-agent coordination      |
-| `/plan`         | Task breakdown                |
-| `/status`       | Check project status          |
-| `/test`         | Run tests                     |
-| `/init-context` | Initialize MVC (read-only)    |
-| `/init-memory`  | Opt-in persistent memory      |
+| Command | Purpose |
+| ------- | ------- |
+| `/brainstorm` | Explore options before building |
+| `/create` | New application via `app-builder` |
+| `/enhance` | Improve existing code |
+| `/debug` | Systematic investigation |
+| `/deploy` | Production deployment with pre-flight checks |
+| `/cleanup` | Post-task cleanup or repository sweep |
+| `/init-context` | Read-only project survey |
+| `/init-memory` | Opt-in persistent project memory |
 | `/record-decision` | Record an ADR from any agent |
-| `/deep-solve`   | JIT Knowledge workflow        |
-| `/restructure`  | Maintenance & registry update |
-| `/review`       | Pre-commit audit              |
-| `/cleanup`      | Post-task cleanup or repo sweep |
-| `/create-skill` | Scaffold a new skill          |
-| `/build-skill`  | Research → discovery → new or upgraded skill |
-| `/ux-ui-pro`    | Design intelligence           |
+| `/create-skill` | Scaffold a new skill |
+| `/build-skill` | Research → discovery → new or upgraded skill |
 
 ---
 
@@ -183,7 +133,7 @@ Unused agents are archived in `archive/agents/` (`make agent-archive` / `make ag
 Project-specific rules live in the project repo (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/*.md`), not in the framework. Prose rules are advisory, so enforcement is layered:
 
 1. **Memory (opt-in):** `/init-memory` distils the project's rules into ID-tagged invariants in `docs/ai/DOMAIN.md`.
-2. **Convention:** every rule has a stable ID and a tag `[hook] [lint] [test] [review]` (`projects/_template/rules/README.md`).
+2. **Convention:** every rule has a stable ID and a tag `[hook] [lint] [test] [review]` (`skills/init-memory/templates/rules/README.md`).
 3. **Checks:** the `rule-enforcement` skill generates mechanical checks and wires them into the project's `verify` target.
 4. **Gate:** the `Stop` hook (`tools/verify_gate.py`, registered via `settings.json` and merged by `scripts/install_settings.py`) runs `make verify` and blocks completion on failure. It is a no-op without a `verify` target and for any project not trusted by the user (`python3 tools/pb_trust.py --add`, list kept outside the repo, so a cloned repo cannot trust itself); it has a loop guard (`stop_hook_active`) and a timeout (`PB_VERIFY_TIMEOUT`, default 300s). To keep it fast it prefers a `verify-fast` target when the project defines one (run the full `make verify` before committing), and after a passing run it skips re-running while the git work tree is unchanged (fingerprint cached in `~/.agents/verify_cache/`; `PB_VERIFY_FORCE=1` disables the skip). The hook installers (`scripts/install_settings.py`, `scripts/install_gemini_hooks.py`) also drop legacy `~/.claude/tools` / `~/.gemini/tools` entries when the `~/.agents` twin exists (those paths are symlinks to the same files, so the hook would otherwise run twice).
 
@@ -204,91 +154,60 @@ Project-specific rules live in the project repo (`AGENTS.md`, `CLAUDE.md`, `.cla
 
 ---
 
-## 🚦 Recommended Flows by Use Case
+## 🚦 Recommended Flows
 
-Choose the right command pipeline based on what you need to accomplish. Each flow is designed to keep context lean and results precise.
+Skills in brackets load automatically when the task matches; `/name` skills are called by name.
 
 ### Quick Fix (Low Complexity)
 
-> **Use when:** Fixing a known bug, typo, or making a small isolated change.
-
 ```
-Describe the fix → Edit directly → /test
+Describe the fix → edit → run the project's tests
 ```
 
-No plan or spec needed. The agent applies the Socratic Gate lightly (confirms understanding), makes surgical edits, and runs tests.
+No plan or spec needed: confirm understanding, make a surgical edit, test.
 
 ### New Feature or Refactoring (Medium–High Complexity)
 
-> **Use when:** Adding a new module, refactoring existing architecture, or implementing a multi-file change.
-
 ```
-/plan → [openspec-authoring] → /create or /enhance → /review
+[openspec-authoring] → /enhance → [code-review]
 ```
 
-1. `/plan` runs Socratic discovery and drafts the high-level roadmap (phases, agent assignments).
-2. The `openspec-authoring` skill decomposes the approved roadmap into a spec set sized to task complexity (`docs/openspecs/{task}/`: `spec.md` alone for Small, `proposal.md`/`specs.md`/`tasks.md` for Medium, plus `design.md` for Large). The roadmap content lands in `proposal.md`/`tasks.md` (the OpenSpec set IS the plan of record; no legacy `docs/plans/` is used).
-3. `/create` or `/enhance` implements the tasks defined in the spec set, tracking state via `tasks.md` checkboxes.
-4. `/review` performs a pre-commit quality check before merging.
+1. `openspec-authoring` writes the plan of record in `docs/openspecs/<task>/`, sized to the task (`spec.md` for Small; `proposal.md`/`specs.md`/`tasks.md` for Medium; plus `design.md` for Large).
+2. `/enhance` implements it, tracking progress in `tasks.md` checkboxes, and ends with `/cleanup`.
+3. `code-review` checks the final diff before commit.
 
 ### New Application (High Complexity)
 
-> **Use when:** Building a project from scratch (e.g., SaaS dashboard, e-commerce app).
-
 ```
-/brainstorm → /plan → /ux-ui-pro → [openspec-authoring] → /create
+/brainstorm → [openspec-authoring] → [ux-ui-pro-max] → /create
 ```
 
-1. `/brainstorm` explores approaches, tech stack options, and trade-offs.
-2. `/plan` maps out the architecture and milestones.
-3. `/ux-ui-pro` generates a professional design system and UI foundation.
-4. `openspec-authoring` writes the execution contract (Large-task spec set: proposal, design, specs, tasks).
-5. `/create` scaffolds and implements the full application with multi-agent coordination.
+1. `/brainstorm` explores approaches, stack options and trade-offs.
+2. `openspec-authoring` writes the Large spec set.
+3. `ux-ui-pro-max` produces the design system and UI foundation.
+4. `/create` runs the `app-builder` pipeline (`skills/app-builder/build-pipeline.md`).
 
-### Debugging & Troubleshooting (Variable Complexity)
-
-> **Use when:** Investigating errors, crashes, or unexpected behavior.
+### Debugging (Variable Complexity)
 
 ```
-/debug → /test → Fix → /review
+/debug → reproducing test → fix → [code-review]
 ```
-
-1. `/debug` activates systematic investigation: gathers error context, forms hypotheses, tests each one.
-2. `/test` creates a reproducing test case to confirm root cause.
-3. The agent applies a surgical fix and explains the root cause.
-4. `/review` validates the fix before commit.
 
 ### Pre-Commit Quality Gate
 
-> **Use when:** About to commit or push changes. Works at any complexity level.
-
 ```
-/review
+[verification-before-completion] + [code-review]
 ```
 
-Runs `verification-before-completion` and the `code-review` skill to audit changes against coding standards, test coverage, and security checklist. Own-change leftovers go to `/cleanup`.
+Own-change leftovers go to `/cleanup`.
 
 ### Extending Prompt Base Itself
 
-> **Use when:** Adding new skills, agents, or workflows to this framework.
-
 ```
-Create SKILL.md → Register in registry.min.json → make audit
+/create-skill (or make new-skill) → write SKILL.md → make skill-check → make registry → make verify → make install
 ```
 
-1. Create the skill directory and `SKILL.md` following the [Skills Guide](docs/skills-guide.md).
-2. Add the entry to `registry.min.json`.
-3. Run `make audit` to validate structural consistency across the framework.
-
----
-
-## 📊 Statistics
-
-| Metric              | Value |
-| ------------------- | ----- |
-| **Total Agents**    | 5     |
-| **Total Skills**    | 45    |
-| **Total Workflows** | 19    |
+See the [Skills Guide](docs/skills-guide.md).
 
 ---
 
@@ -296,27 +215,19 @@ Create SKILL.md → Register in registry.min.json → make audit
 
 | File | Depends On | Why? |
 | ---- | ---------- | ---- |
-| `{FRAMEWORK_ROOT}/registry.min.json` | All `.md` files in `{FRAMEWORK_ROOT}/agents/` and `{FRAMEWORK_ROOT}/skills/` | Source of truth for paths and descriptions. |
-| `{FRAMEWORK_ROOT}/GEMINI.md` / `CLAUDE.md` | Self-contained | Governance and rule enforcement. |
-| `ARCHITECTURE.md` | `{FRAMEWORK_ROOT}/registry.min.json` | Statistics and module overview. |
-| `README.md` | `ARCHITECTURE.md` | General project overview and setup. |
+| `AGENTS.md` | `scripts/render_rules.py`, `CLAUDE.md`, `tests/install/test_render_rules.py` | Single rules source; the Layout block keeps its markers and one column per tool. |
+| `scripts/install.py` | `scripts/render_rules.py` (`SKILLS_DIRS`, `rewrite_paths`), `Makefile` install targets, `README.md` (What install writes), `tests/install/test_install.py` | Install paths are documented in several places; change them together. |
+| `registry.min.json` | `skills/*/SKILL.md` frontmatter (`make registry`) | Build artifact for lint, trigger test, contract and usage report; not installed. |
+| `README.md` | `ARCHITECTURE.md` | General overview and setup. |
 | `settings.json` (Stop hook) | `tools/verify_gate.py`, `tools/pb_trust.py`, `scripts/install_settings.py`, `scripts/install_gemini_hooks.py`, `scripts/legacy_hooks.py`, `tools/tests/test_verify_gate.py` | Hook command path and merge behavior must stay in sync. |
-| `skills/rule-enforcement/` | `projects/_template/rules/README.md`, `global_workflows/init-memory.md`, `CLAUDE.md` / `GEMINI.md` | Share the rule ID + enforcement tag convention. |
-| `CLAUDE.md` | `GEMINI.md` | Same rules; only install paths differ. Edit both together. |
-| `docs/ai/manifest.json` | `tools/memory_stale.py`, `global_workflows/init-memory.md`, `global_workflows/init-context.md`, `global_workflows/status.md` | Staleness check reads/writes this file. |
-| `skills/code-cleanup/`, `code-simplifier/`, `dead-code-removal/`, `code-review/`, `architecture-audit/`, `test-hygiene/`, `codebase-cleanup/` | `global_workflows/cleanup.md`, `skills/coding-standards/SKILL.md` | One owner per topic and the shared change-set definition; change them together. |
-| `scripts/skill_usage.py` | `scripts/skill_lint.py`, `scripts/skill_archive.py`, `install.manifest.json` (`archive/` excluded) | Lint and archive reuse its review-date and dependency logic; archived skills must never be installed. |
 | `settings.json` (UserPromptSubmit) | `tools/memory_invariants.py`, `tools/memory_recall.py`, `tools/pb_trust.py` | Two hooks share the event; keep paths in sync. |
+| `skills/rule-enforcement/` | `skills/init-memory/templates/rules/README.md`, `skills/init-memory/SKILL.md`, `AGENTS.md` | Share the rule ID + enforcement tag convention. |
+| `docs/ai/manifest.json` | `tools/memory_stale.py`, `skills/init-memory/SKILL.md`, `skills/init-context/SKILL.md` | Staleness check reads/writes this file. |
+| `skills/code-cleanup/`, `code-simplifier/`, `dead-code-removal/`, `code-review/`, `architecture-audit/`, `test-hygiene/`, `codebase-cleanup/` | `skills/cleanup/SKILL.md`, `skills/coding-standards/SKILL.md` | One owner per topic and the shared change-set definition; change them together. |
+| Run-by-name skills (`disable-model-invocation: true`) | their `agents/openai.yaml` | Claude Code and Codex flags must agree. |
+| `scripts/skill_usage.py` | `scripts/skill_lint.py`, `scripts/skill_archive.py`, `scripts/install.py` (installs `skills/` only) | Lint and archive reuse its review-date and dependency logic; archived skills are never installed. |
 
 ---
-
-## 🔗 Quick Reference
-
-| Need        | Agent                 | Category       |
-| ----------- | --------------------- | -------------- |
-| Web App     | `frontend-specialist` | UI/UX & Growth |
-| API         | `backend-specialist`  | API & Logic    |
-| Data        | `database-architect`  | Schema & Queries |
 
 ## Skill Quality Gates
 
@@ -331,4 +242,4 @@ Workflow: Edit -> `make skill-check` -> `make skill-eval` -> Merge -> Journal.
 
 Archived skills (not installed, restorable): see `archive/skills/`.
 
-Lifecycle: `make skill-usage` reports loads per agent, token cost, review age (`reviewed:` frontmatter, else last git change) and dependencies, and recommends KEEP / NEW / SLIM / REVIEW / UNUSED-DEPENDED / ARCHIVE. `make skill-archive SKILL=<name>` moves an unused skill to `archive/skills/` (not installed, not registered); `make skill-restore` brings it back for a `/build-skill` refresh. `skill_lint.py` warns when a skill has not been reviewed for 180 days.
+Lifecycle: `make skill-usage` reports loads per agent, token cost, review age (`reviewed:` frontmatter, else last git change) and dependencies, and recommends KEEP / NEW / SLIM / REVIEW / UNUSED-DEPENDED / ARCHIVE. `make skill-archive SKILL=<name>` moves an unused skill (and its golden evals) to `archive/skills/` (not installed, not registered); `make skill-restore` brings it back for a `/build-skill` refresh. `skill_lint.py` warns when a skill has not been reviewed for 180 days.

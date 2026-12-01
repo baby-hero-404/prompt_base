@@ -1,88 +1,64 @@
-# The 3 Component Types
+# Components
 
-> Prompt Base is built on three distinct architectural pillars. Understanding how these layers interact is key to mastering the framework and maintaining token efficiency.
+> Prompt Base has two installed layers, rules and skills, plus an optional personal layer and optional Claude Code subagents. Knowing how they load keeps context small.
 
 ---
 
 ## 🏗️ Overview
 
-Every project interaction in Prompt Base is governed by three component types, validated during system audits:
-
-| Type | Target | Behavior | Activation |
+| Type | Source | Installed to | Activation |
 |---|---|---|---|
-| **1. Rules** | `GEMINI.md` / `CLAUDE.md` | Persistent logic & governance | Always Active |
-| **2. Workflows** | global_workflows/*.md | Multi-step procedural logic | On-Demand (`/slash`) |
-| **3. Skills** | `skills/*/SKILL.md` | Specialized domain knowledge | Auto-Triggered (JIT) |
+| **Rules** | `AGENTS.md` | `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md` (marked block) | Always |
+| **Skills** | `skills/*/SKILL.md` | `~/.claude/skills`, `~/.gemini/config/skills`, `~/.agents/skills` | Matched from the description, or run by name |
+| **Personal layer** | `~/.agents/personal.md` (user-local) | Appended to the rules block | Always |
+| **Subagents** (optional) | `agents/*.md` | `~/.claude/agents` | Delegated by Claude Code |
+
+Project memory (`docs/ai/`) is per project and opt-in (`/init-memory`); it is not installed globally.
 
 ---
 
-## 1. Rules (Tier 0 Logic)
-**File:** `~/.gemini/GEMINI.md` (or `~/.claude/CLAUDE.md`)
+## 1. Rules
 
-Rules are the "constitution" of the framework. They are injected into the system prompt of every single conversation, regardless of the task.
+**Source:** `AGENTS.md`, rendered per tool by `scripts/render_rules.py`.
 
-**What they cover:**
-- **Coding Standards:** Language-agnostic principles (Clean Code, DRY, SOLID).
-- **Process Governance:** The Socratic Gate, Request Classification logic.
-- **Memory Management:** Slot Quotas and pruning instructions.
-- **Security:** Hard constraints on credential handling and tool usage.
+Rules are in context in every conversation, so they stay short and cover only what applies everywhere:
+- **Request classification:** question, survey, simple edit, complex build; clarifying questions and an OpenSpec plan before complex work.
+- **Safety (R1–R4):** only the user gives instructions; dependencies are untrusted; read before running; protect secrets and confirm destructive actions.
+- **Working rules (R5–R11):** clarify, explore before asking, minimal and surgical changes, dependencies, docs, tests.
+- **Context hygiene and the skill loading protocol** below.
 
----
-
-## 2. Workflows (On-Demand Orchestration)
-**Path:** `~/.gemini/config/global_workflows/`
-
-Workflows are specialized "modes" that coordinate multiple specialist agents to execute complex, multi-step procedures. They are triggered explicitly by the user via slash commands.
-
-**Lifecycle:**
-1. **Trigger:** User types `/plan`, `/debug`, or `/create`.
-2. **Setup:** The agent loads the workflow markdown file.
-3. **Execution:** The agent follows the step-by-step checklist defined in the workflow.
-4. **Resolution:** The workflow ends when the final check is complete.
+Everything else belongs in a skill.
 
 ---
 
-## 3. Skills (The Librarian Protocol)
-**Path:** `~/.gemini/config/skills/*/SKILL.md`
+## 2. Skills
 
-Skills are specialized knowledge packs. To maintain a "Minimal Viable Context" (MVC), Prompt Base never loads all skills at once. Instead, it uses the **Librarian Protocol** for Just-In-Time (JIT) loading.
+**Source:** `skills/<name>/SKILL.md` ([Agent Skills](https://agentskills.io) format), with optional `references/`, `scripts/` and `agents/openai.yaml`.
 
-### 🔍 How Skills are Discovered and Loaded
+### How skills load (progressive disclosure)
 
-The discovery mechanism is a four-step cycle run by the agent itself:
-
-#### Step 1: Intent Analysis
-The agent analyzes your natural language request. It extracts "intent keywords" (e.g., "React", "caching", "deployment", "unit test").
-
-#### Step 2: Registry Lookup
-The agent performs a fast search on `registry.min.json`. This flat file maps every skill's `description` to its file system `path`.
-
-> [!NOTE]
-> This is why the `description` field in a skill's frontmatter is critical. It must contain the keywords you want the AI to respond to.
-
-#### Step 3: Context Injection (Loading)
-Once a match is found, the **full content** of the skill's `SKILL.md` is loaded into a specific **Context Slot** (typically `SLOT_APP` or `SLOT_UX`).
+1. **Description (always):** each tool keeps every installed skill's `name` + `description` in context. The description is the trigger, so it must say *when* to use the skill ("Use when …", "Triggers on …").
+2. **Body (on match):** when the task matches a description, or the user runs the skill by name, the tool reads `SKILL.md`.
+3. **References (on demand):** `SKILL.md` points to reference files by topic; the agent reads only the section it needs (JIT v2 protocol in `AGENTS.md`).
+4. **Forget:** once the sub-task ends, the agent stops relying on that skill's details.
 
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant O as Orchestrator
-    participant R as registry.min.json
+    participant A as Agent
     participant S as SKILL.md
-    
-    U->>O: "Add a Redis cache layer"
-    O->>R: Grep 'Redis', 'cache'
-    R-->>O: Match found: tech/redis-patterns
-    O->>S: Read SKILL.md
-    S-->>O: Knowledge Loaded
-    O->>U: "I've loaded Redis patterns. Implementing..."
+    participant R as references/*.md
+
+    U->>A: "Add a Redis cache layer"
+    Note over A: Descriptions already in context: match on "cache", "backend"
+    A->>S: Read SKILL.md (frontmatter + Core Principles)
+    A->>R: Read only the matching section
+    A->>U: Implements with the loaded guidance
 ```
 
-#### Step 4: Selective Pruning (Unloading)
-To prevent "Context Bleed" (where old instructions confuse the AI on new tasks), skills are **pruned** once their specific sub-task is finished.
+### Skills run by name
 
-- **Explicit Unload:** The agent triggers an `UNLOAD` command for the slot.
-- **Quota Enforcement:** If a new skill needs a slot that is full, the oldest skill is evicted.
+Eleven skills are procedures with side effects or a fixed flow (`/brainstorm`, `/create`, `/enhance`, `/debug`, `/deploy`, `/cleanup`, `/init-context`, `/init-memory`, `/record-decision`, `/create-skill`, `/build-skill`). They only run when called: `disable-model-invocation: true` (Claude Code), `agents/openai.yaml` with `allow_implicit_invocation: false` (Codex), and "Only on explicit request" in the description (Antigravity).
 
 ---
 
@@ -90,16 +66,16 @@ To prevent "Context Bleed" (where old instructions confuse the AI on new tasks),
 
 ```mermaid
 graph TD
-    A[GEMINI.md / CLAUDE.md Rules] -->|Govern| B[User Request]
-    B -->|Trigger /| C[Workflow Execution]
-    B -->|Keyword Match| D[Skill Discovery]
-    C -->|Invokes| D
-    D -->|Injected Into| E[Memory Slots]
-    E -->|Applied to| F[Source Code]
-    F -->|Validated by| A
+    A[Rules: AGENTS.md block] -->|Govern| B[User Request]
+    B -->|/name or $name| C[Skill run by name]
+    B -->|Description match| D[Skill loaded]
+    C -->|Loads| D
+    D -->|Applied to| F[Source Code]
+    F -->|Checked by| G[make verify / Stop hook]
 ```
 
 ## 🎯 Summary for Developers
-- **Writing a New Feature?** Start with a **Workflow** to define the steps.
-- **Adding Domain Knowledge?** Create a **Skill** with a rich description.
-- **Changing Framework Behavior?** Update the **Rules** in `GEMINI.md` / `CLAUDE.md`.
+- **Adding domain knowledge or a procedure?** Create a **skill** with a precise description (`/create-skill`).
+- **Changing behavior everywhere?** Edit the **rules** in `AGENTS.md`, then `make install`.
+- **Your own preferences?** Put them in `~/.agents/personal.md`, not in the repo.
+- **Rules for one project?** Keep them in that project (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`).

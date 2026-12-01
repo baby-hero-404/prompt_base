@@ -1,166 +1,108 @@
-# Prompt Base (Global Mode)
+# Prompt Base
 
-Prompt Base is a modular AI development framework designed to run **globally** from `~/.gemini`. It transforms your AI assistant into a specialized team of experts with deep domain knowledge — across all your projects.
+Prompt Base is a framework of global rules and skills for AI coding assistants: **Claude Code**, **Antigravity** and **Codex CLI**. Install it once and every project you open gets the same safety rules, request workflow and on-demand skills. It is built for any individual developer to install as their own assistant setup: nothing in this repo is personal, and install never deletes or overwrites files it did not write.
 
-## 🚀 Quick Setup
-
-### Installation (Global — All Workspaces)
-
-Clone this repository into `~/.gemini` so the `GEMINI.md` (or `CLAUDE.md`) file is picked up automatically (or symlink them to your workspace roots):
+## 🚀 Install
 
 ```bash
-git clone https://github.com/baby-hero-404/prompt_base ~/.gemini
+git clone https://github.com/baby-hero-404/prompt_base
+cd prompt_base
+make install          # all three tools (or: make install-claude / install-gemini / install-codex)
 ```
 
-Then remove development-only files (scripts, docs, Makefile, README, .git, etc.):
+Re-run `make install` after `git pull` to update. Python 3.9+ and `make` are the only requirements.
+
+### What install writes
+
+| | Claude Code | Antigravity | Codex CLI |
+|---|---|---|---|
+| Rules | `~/.claude/CLAUDE.md` | `~/.gemini/GEMINI.md` | `~/.codex/AGENTS.md` |
+| Skills | `~/.claude/skills/` | `~/.gemini/config/skills/` | `~/.agents/skills/` |
+| Hooks (merged) | `~/.claude/settings.json` | `~/.gemini/config/hooks.json` | — |
+| Shared tools | `~/.agents/tools/` | `~/.agents/tools/` | `~/.agents/tools/` |
+
+- **Rules** go between `<!-- prompt-base:start -->` and `<!-- prompt-base:end -->` markers. Your own text outside the markers is kept. A rules file without markers is backed up once to `<file>.pb-backup` before the block is added.
+- **Skills and agents**: every path install writes is recorded in `~/.agents/prompt_base/installed.json`. Reinstall replaces only those paths, so your own skills and agents are never touched, and a skill removed from this repo disappears from your install. A folder with the same name that install did not write is skipped, not overwritten.
+- **Hooks** are merged into your settings; your own entries stay.
+- **Upgrading from an older version** (which copied the whole repo into each tool folder): the first run removes exactly what the old installer wrote (old skill copies, `global_workflows/`, command links, `registry.min.json`, `ARCHITECTURE.md`, …) and leaves everything else. Earlier versions also copied untracked files from your clone (for example `.env`, `.tmp/`, `.tokensave/`, `.claude/`) into `~/.claude`, `~/.gemini` and `~/.codex`; install cannot prove those are its own, so check and delete them by hand.
+
+### Personal preferences (optional)
+
+Copy [`docs/personal-template.md`](docs/personal-template.md) to `~/.agents/personal.md` and edit it (reply language, working style, stack defaults). `make install` adds it to every tool's rules under "Personal preferences". It stays on your machine.
+
+---
+
+## 🏗️ How it fits together
+
+| Layer | Lives in | Loads |
+|---|---|---|
+| **Rules** | [`AGENTS.md`](AGENTS.md), the single source, rendered into each tool's rules file | Always |
+| **Skills** | [`skills/*/SKILL.md`](skills/) ([Agent Skills](https://agentskills.io) format) | Description always; body when the task matches it or you run it |
+| **Personal layer** | `~/.agents/personal.md` (yours, never in the repo) | Always, inside the rules block |
+| **Project memory** | `docs/ai/` inside each project, opt-in via `/init-memory` | Per project |
+| **Shared tools** | [`tools/`](tools/) → `~/.agents/tools/` (memory, trust, verify gate) | Called by hooks and skills |
+
+The framework is global; memory is per project. A project's own rules (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`) stay in that project.
+
+---
+
+## 📖 Usage
+
+### Rules (always active)
+
+[`AGENTS.md`](AGENTS.md) applies to every conversation:
+
+- Request classification (question → simple edit → complex build), with clarifying questions and an OpenSpec plan before complex work
+- Prompt-injection and supply-chain safety: only the user gives instructions, new dependencies are untrusted, never run unread scripts
+- Protecting secrets and confirming anything destructive
+- File-dependency awareness, documentation and testing before "done"
+
+### Skills (matched automatically)
+
+Describe what you want; the assistant loads the matching skill.
+
+- "Design a landing page" → `ux-ui-pro-max`
+- "Refactor this Python API" → `python-best-practices`
+- "Write unit tests for this module" → `testing-patterns`
+
+### Skills you run by name
+
+These skills only run when you call them: `/<name>` in Claude Code and Antigravity, `$<name>` in Codex.
+
+| Command | What it does |
+|---|---|
+| `/brainstorm [topic]` | Explore several approaches with trade-offs before building |
+| `/create [app]` | Build a new application through the `app-builder` pipeline |
+| `/enhance [feature]` | Add to or improve existing code with dependency checks |
+| `/debug [issue]` | Systematic root-cause investigation |
+| `/deploy` | Production deployment with pre-flight checks (always confirms first) |
+| `/cleanup` | Clean up your own change after a task, or a repository-wide sweep on request |
+| `/init-context` | Read-only project survey at the start of a session |
+| `/init-memory` | Opt-in persistent project memory in `docs/ai/` |
+| `/record-decision` | Record an architecture decision (ADR) into project memory |
+| `/build-skill [topic]` | Research, then create or upgrade a skill |
+| `/create-skill [name]` | Scaffold a new skill |
+
+Planning, code review and testing are regular skills (`openspec-authoring`, `code-review`, `testing-patterns`, …) that load when the task calls for them.
+
+### Codex CLI
+
+Type `/skills` inside `codex` to browse skills, or call one directly:
 
 ```bash
-bash ~/.gemini/scripts/cleanup.sh
-```
-
-> If the project is already cloned locally or `~/.gemini`, `~/.claude`, or `~/.codex` exists, you can install/update it directly using make:
-> ```bash
-> git clone https://github.com/baby-hero-404/prompt_base
-> cd prompt_base
-> make install-agents  # Install shared runtime to ~/.agents
-> make install-gemini  # Install to ~/.gemini
-> make install-claude  # Install to ~/.claude
-> make install-codex   # Install to ~/.codex (Codex CLI)
-> make install         # Install shared runtime and all assistants
-> ```
-
-After cleanup, only the runtime essentials remain in `~/.gemini`:
-
-```
-~/.gemini/
-├── GEMINI.md              ← Rules (always active)
-├── ARCHITECTURE.md        ← System map
-├── registry.min.json      ← Skill discovery
-├── agents/                ← Agent definitions
-├── global_workflows/      ← Workflows
-├── skills/                ← Skills
-└── projects/              ← Project templates
+$code-review Review my authentication module.
+$ux-ui-pro-max Design a dark mode dashboard for an e-commerce platform.
 ```
 
 ---
 
-## 🏗️ Architecture: 3 Component Types
+## 🛠️ Framework features
 
-Prompt Base is built on **3 global component types**. Each has a dedicated storage location and activation model:
-
-| # | Component | Purpose | Storage Path | Activation |
-|---|-----------|---------|-------------|------------|
-| 1 | **Rules** | Persistent behavior (coding style, safety, patterns) | `~/.gemini/GEMINI.md` | Always active |
-| 2 | **Workflows** | On-demand modes triggered via slash commands | `~/.gemini/config/global_workflows/*.md` | `/plan`, `/review`, `/create`, etc. |
-| 3 | **Skills** | Auto-triggered knowledge modules | `~/.gemini/config/skills/*/SKILL.md` | Automatic (keyword match) |
-
-### How It Fits Together
-
-```
-~/.gemini/                          ← FRAMEWORK_ROOT
-├── GEMINI.md                       ← Rules (always active, self-contained)
-├── ARCHITECTURE.md                 ← System map
-├── registry.min.json               ← Unified metadata index
-├── agents/                         ← 14 Specialist Agent definitions
-├── global_workflows/               ← Workflows (slash commands)
-│   ├── brainstorm.md
-│   ├── plan.md
-│   ├── create.md
-│   └── ...
-├── skills/                         ← Skills (auto-trigger)
-│   ├── core/
-│   ├── tech/
-│   ├── process/
-│   └── custom/
-└── projects/                       ← Project templates
-```
-
----
-
-## 📖 Usage Guide
-
-Prompt Base uses **Progressive Disclosure** (the "Librarian Protocol"). Skills remain dormant until you need them, keeping your context window clean and efficient.
-
-### 1. Rules (Always Active)
-
-Rules are defined in `~/.gemini/GEMINI.md` and apply to **every** conversation automatically. They include:
-
-- Coding standards & clean code policies
-- The Socratic Gate (mandatory clarification before complex tasks)
-- Request classification (QUESTION → SIMPLE CODE → COMPLEX CODE)
-- File dependency awareness
-- Prompt-injection & supply-chain safety (only the user gives instructions; new dependencies are untrusted; never run unread scripts)
-
-> You don't need to do anything — rules are always enforced.
-
-### 2. Skills (Auto-Triggered)
-
-You don't need to manually load skills. Simply describe what you want to do, and the agent will activate the relevant skill based on your intent.
-
-- **Trigger**: Use keywords like "design", "build", "fix", "analyze", or specific tech stacks like "React" or "Python".
-- **Example**: "I need to design a landing page" → Triggers `ux-ui-pro-max`
-- **Example**: "Refactor this Python API" → Triggers `python-best-practices`
-- **Example**: "Write unit tests for this module" → Triggers `testing-patterns`
-
-Skills are stored at `~/.gemini/config/skills/*/SKILL.md`.
-
-### 3. Workflows (Slash Commands)
-
-Slash commands are on-demand automation scripts that orchestrate multiple Specialist Agents for complex tasks. They follow a logical development lifecycle:
-
-| Command | Description | When to Use |
-|---------|-------------|-------------|
-| `/brainstorm [topic]` | Structured exploration with 3+ approaches, pros/cons, effort estimates | Exploring options before committing |
-| `/plan [task]` | Socratic discovery → technical blueprint (into the task's OpenSpec set at `docs/openspecs/<task>/`) | Before any complex feature (**no code**) |
-| `/create [feature]` | Full-stack implementation via coordinated expert agents | Building new features or prototypes |
-| `/enhance [feature]` | Iterative improvement with dependency management | Adding modules to existing code |
-| `/test [file/feature]` | Unit/integration tests (AAA pattern), coverage checks | Ensuring code reliability |
-| `/debug [issue]` | Systematic root-cause analysis | Tricky bugs requiring deep investigation |
-| `/review` | Formal audit of staged changes | Before committing code |
-| `/deploy` | Production deployment with pre-flight checks | Releasing to production/staging |
-| `/status` | Project-wide health check | Checking pending tasks & agent assignments |
-| `/init-context` | Initialize context (MVC), read-only | Start of a conversation in an unfamiliar project |
-| `/init-memory` | Opt-in persistent memory in `docs/ai/` (profile, invariants, decisions) | Only in projects that need memory across sessions |
-| `/record-decision` | Record an architecture decision (ADR) into shared memory, from any agent | After a decision worth remembering, in a project with `/init-memory` |
-| `/deep-solve` | JIT Knowledge workflow | Complex multi-domain problems |
-| `/restructure` | Maintenance & registry update | Framework maintenance |
-| `/orchestrate` | Multi-agent coordination | Tasks requiring multiple perspectives |
-| `/ux-ui-pro` | Design intelligence mode | Premium UI/UX design work |
-| `/build-skill [topic]` | Research existing skills and official docs → discovery report → decisions → create or upgrade the skill | Asked for a new skill, or a major skill upgrade |
-
-Workflows are stored at `~/.gemini/config/global_workflows/*.md`.
-
-### 4. Specialized Skill: UX/UI Pro Max
-
-A high-level design intelligence library for building premium interfaces:
-
-- **Generate Design Systems**: Ask the AI to `Generate a design system for a [Product Type] [Industry]`.
-- **Design Tools**: The AI searches through styles, palettes, and typography pairs stored in skill assets.
-- **Persistence**: Use the `--persist` flag when generating designs to create a `MASTER.md` file in your `design-system/` folder.
-
-### 5. Codex CLI Support
-
-Codex CLI uses global skills installed at `~/.codex/skills/` and global instructions from `~/.codex/AGENTS.md`.
-
-- **Installation**: Run `make install-codex` to copy all skills, rules, and agents into `~/.codex`.
-- **View Skills**: Inside any project running `codex`, type `/skills` to see or select loaded skills.
-- **Direct Skill Invocation**: Use the `$skill-name` syntax to call any skill directly:
-  ```bash
-  $code-review Review my authentication module.
-  $ux-ui-pro-max Design a dark mode dashboard for an e-commerce platform.
-  $explore-codebase Analyze this repository architecture.
-  ```
-- **Global Rules**: `~/.codex/AGENTS.md` is loaded automatically across all your projects.
-
----
-
-## 🛠️ Framework Features
-
-- **14 Specialist Agents**: Role-based AI personas (Frontend, Backend, Security, etc.).
-- **50+ Skills**: JIT knowledge modules (React, Go, SQL, UX, etc.).
-- **⚡ Token Efficiency**: Optimized "Lean Agent Profiles" and JIT Knowledge Loading to minimize cost and maximize reasoning precision.
-- **🛡️ Socratic Gate**: Mandatory clarification protocol for complex tasks to ensure intent alignment before coding.
-- **🚦 Recommended Flows**: Structured operational pipelines tailored to task complexity (see [Scenario Flows](ARCHITECTURE.md#%F0%9F%9A%A6-recommended-developer-flows-by-scenario)).
+- **50+ skills**: JIT knowledge modules (React, Next.js, Go, Python, Flutter, SQL, UX, security, …) with quality gates.
+- **⚡ Token efficiency**: only skill descriptions load up front; bodies and reference files load section by section.
+- **🛡️ Safety rules**: prompt-injection, supply-chain and secret protection on by default.
+- **🧠 Opt-in project memory**: profile, invariants, ADRs and recall hooks per project (`/init-memory`).
+- **🚦 Recommended flows**: pipelines by task size (see [Scenario Flows](ARCHITECTURE.md#-recommended-flows)).
 
 ---
 
@@ -168,13 +110,14 @@ Codex CLI uses global skills installed at `~/.codex/skills/` and global instruct
 
 Skills are modular knowledge packages that the AI loads on-demand based on user intent.
 
-1. **Scaffold:** Run `python scripts/create_skill.py <your-skill-name>` to auto-generate the directory, template, and register it.
+1. **Scaffold:** Run `make new-skill NAME=<your-skill-name> DESCRIPTION="Use when ..."` (or `/create-skill`) to generate the folder and `SKILL.md`.
 2. **Edit:** Add your knowledge, tables, and code snippets to the generated `SKILL.md`.
 3. **Verify:** Run `make skill-check SKILL=<name>` to pass the 3-Tier Quality Gates (Lint, Trigger Precision, Contract Check).
 4. **Evaluate (Optional):** Run `make skill-eval SKILL=<name>` to run an LLM-as-judge regression test if your skill has `eval: required`. 
    *(Note: requires `GEMINI_API_KEY` in your `.env` file. You can also override the default model by setting `GEMINI_MODEL="gemini-2.0-flash"`).*
 
-5. **Keep the set lean:** Run `make skill-usage` to see which skills are actually loaded (Claude Code, Codex, Antigravity logs), what each costs in tokens, and which to keep, refresh, slim or archive. Archive unused ones with `make skill-archive SKILL=<name>`; bring one back with `make skill-restore SKILL=<name>`, then refresh it with `/build-skill`.
+5. **Install:** Run `make install` to copy it to every tool.
+6. **Keep the set lean:** Run `make skill-usage` to see which skills are actually loaded (Claude Code, Codex, Antigravity logs), what each costs in tokens, and which to keep, refresh, slim or archive. Archive unused ones with `make skill-archive SKILL=<name>`; bring one back with `make skill-restore SKILL=<name>`, then refresh it with `/build-skill`.
 
 👉 For full instructions, templates, and best practices, refer to the detailed [**Skills Guide**](docs/skills-guide.md).
 
@@ -182,11 +125,11 @@ Skills are modular knowledge packages that the AI loads on-demand based on user 
 
 ## 🔗 Documentation
 
-- [Architecture](ARCHITECTURE.md) - Deep dive into how the system works.
-- [Component Guide](docs/components.md) - Understanding Rules, Workflows, and the Skill loading protocol.
-- [Governance (GEMINI.md)](GEMINI.md) - Operational rules and request classification logic.
-- [Skills Guide](docs/skills-guide.md) - Detailed guide on building and customizing your own skills.
-- [Quality Gates Summary](docs/quality-gates-summary.md) - Overview of all testing and verification pipelines.
+- [Architecture](ARCHITECTURE.md): how the system works, install model, file dependencies.
+- [Component Guide](docs/components.md): rules, skills and the skill loading protocol.
+- [Rules (AGENTS.md)](AGENTS.md): the global rules and request classification.
+- [Skills Guide](docs/skills-guide.md): building and customizing your own skills.
+- [Quality Gates Summary](docs/quality-gates-summary.md): every test and verification pipeline.
 
 ---
 
@@ -223,16 +166,3 @@ This framework's rigorous process execution, strict behavioral gates, and specia
 | [gvre/skills](https://github.com/gvre/skills) | Modern Python 3.12+ | `python-developer`: project config wins, Ruff rule set, src layout, logging and security guides | [DISCOVERY-python-skills.md](docs/discovery/DISCOVERY-python-skills.md) |
 | [ludo-technologies/python-best-practices](https://github.com/ludo-technologies/python-best-practices) | Python rules by impact | Error/performance rules, mocking with autospec, SQLAlchemy `lazy="raise"`, Argon2 | [DISCOVERY-python-skills.md](docs/discovery/DISCOVERY-python-skills.md) |
 | [IEEE ProComm](https://procomm.ieee.org/communication-resources-for-engineers/written-reports/write-effective-reports), [GOV.UK accessible documents](https://www.gov.uk/guidance/publishing-accessible-documents), [Typst](https://typst.app/docs/changelog/0.14.0/), [veraPDF](https://docs.verapdf.org/validation/) | Professional PDF reports | `pdf-report-writing`: report outlines, executive summary, action titles, tagged PDF and QA loop | [DISCOVERY-pdf-report-skill.md](docs/discovery/DISCOVERY-pdf-report-skill.md) |
-
-### 📦 Installing RTK
-
-To install the `rtk` CLI utility on Linux/macOS:
-
-```bash
-# Run the installation script
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
-
-# The binary is installed to ~/.local/bin. Add it to your PATH if needed:
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc  # or ~/.zshrc
-```
-

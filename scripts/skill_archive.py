@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Move a skill or agent to archive/ (out of registry and installs) or bring it back.
 
-  archive <name> [--drop-agent-refs]   skill: refuse while workflows or other skills reference it;
+  archive <name> [--drop-agent-refs]   skill: refuse while other skills reference it;
                                        agent `skills:` references block too unless dropped
   restore <name>                       skill: move it back; refresh it with /build-skill before use
-  archive|restore --agent <name>       agent: refuse while workflows, skills or other agents name it;
-                                       its row in the Agents table of CLAUDE.md, GEMINI.md, AGENTS.md
+  archive|restore --agent <name>       agent: refuse while skills or other agents name it;
+                                       its row in the Agents table of AGENTS.md (when it has one)
                                        is removed on archive and put back on restore
 
-Uses `git mv` so history follows the files. Trigger cases for a skill travel with it.
+Uses `git mv` so history follows the files. Trigger cases and golden evals for a skill travel with it.
 Exit codes: 0 done, 1 refused, 2 usage error.
 """
 from __future__ import annotations
@@ -25,8 +25,9 @@ from skill_usage import agent_dependencies, dependencies
 ROOT = Path(__file__).resolve().parent.parent
 CASES = Path("tests/skills/trigger_cases.json")
 PARKED = "trigger_cases.json"
+EVALS = Path("evals/golden")  # a skill's golden tasks travel with it, parked under archive/skills/<name>/evals/
 DOCS = ("ARCHITECTURE.md", "README.md", "docs/skills-guide.md", "docs/ai/PROFILE.md")
-RULE_FILES = ("CLAUDE.md", "GEMINI.md", "AGENTS.md")  # must stay identical from "## Rules" on
+RULE_FILES = ("AGENTS.md",)  # single rules source; installs are rendered from it
 AGENTS_HEADING = re.compile(r"^## Agents \((\d+)\)$", re.MULTILINE)
 
 
@@ -110,6 +111,8 @@ def archive(root: Path, name: str, drop_agents: bool = False) -> int:
     if agents:
         drop_agent_refs(root, name, agents)
     git_mv(root, src, dst)
+    if (root / EVALS / name).is_dir():
+        git_mv(root, root / EVALS / name, dst / "evals")
     moved = park_cases(root, name, dst)
     print(f"archived skills/{name} -> archive/skills/{name} ({moved} trigger case(s) parked)")
     for hit in doc_mentions(root, name):
@@ -127,6 +130,8 @@ def restore(root: Path, name: str) -> int:
         print(f"error: skills/{name} already exists", file=sys.stderr)
         return 2
     restored = unpark_cases(root, name, src)
+    if (src / "evals").is_dir():
+        git_mv(root, src / "evals", root / EVALS / name)
     git_mv(root, src, dst)
     print(f"restored archive/skills/{name} -> skills/{name} ({restored} trigger case(s) back)")
     print("next: refresh it with /build-skill (it was archived because nobody used it, so it may be outdated), "

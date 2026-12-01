@@ -1,15 +1,15 @@
 ---
 name: nuxt-app
-description: Nuxt 3 full-stack template. Vue 3, Pinia, Tailwind, Prisma.
+description: Nuxt 4 full-stack template. Vue 3, Pinia, Tailwind, Prisma.
 ---
 
-# Nuxt 3 Full-Stack Template
+# Nuxt 4 Full-Stack Template
 
 ## Tech Stack
 
 | Component | Technology |
 |-----------|------------|
-| Framework | Nuxt 3 |
+| Framework | Nuxt 4 (app code under `app/`) |
 | Language | TypeScript |
 | UI | Vue 3 (Composition API) |
 | State | Pinia |
@@ -25,26 +25,27 @@ description: Nuxt 3 full-stack template. Vue 3, Pinia, Tailwind, Prisma.
 project-name/
 ├── prisma/
 │   └── schema.prisma
-├── server/
+├── server/               # stays at the root in Nuxt 4
 │   ├── api/
 │   │   └── [resource]/
 │   │       └── index.ts
 │   └── utils/
-│       └── db.ts         # Prisma client
-├── composables/
-│   └── useAuth.ts
-├── stores/
-│   └── user.ts           # Pinia store
-├── components/
-│   └── ui/
-├── pages/
-│   ├── index.vue
-│   └── [...slug].vue
-├── layouts/
-│   └── default.vue
-├── assets/
-│   └── css/
-│       └── main.css
+│       └── db.ts         # Prisma client (driver adapter)
+├── app/                  # Nuxt 4 srcDir
+│   ├── composables/
+│   │   └── useAuth.ts
+│   ├── stores/
+│   │   └── user.ts       # Pinia store
+│   ├── components/
+│   │   └── ui/
+│   ├── pages/
+│   │   ├── index.vue
+│   │   └── [...slug].vue
+│   ├── layouts/
+│   │   └── default.vue
+│   └── assets/
+│       └── css/
+│           └── main.css
 ├── .env.example
 ├── nuxt.config.ts
 └── package.json
@@ -75,15 +76,17 @@ project-name/
 
 ## Setup Steps
 
-1. `npx nuxi@latest init {{name}}`
+1. `npm create nuxt@latest {{name}}`
 2. `cd {{name}}`
-3. `npm install @pinia/nuxt @prisma/client prisma zod`
-4. `npm install -D @nuxtjs/tailwindcss`
-5. Add modules to `nuxt.config.ts`:
+3. `npm install @pinia/nuxt pinia @prisma/client @prisma/adapter-pg prisma zod`
+4. `npm install tailwindcss @tailwindcss/vite` (Tailwind v4)
+5. In `nuxt.config.ts`:
    ```ts
-   modules: ['@pinia/nuxt', '@nuxtjs/tailwindcss']
+   modules: ['@pinia/nuxt'],
+   vite: { plugins: [tailwindcss()] },
+   css: ['~/assets/css/main.css'],
    ```
-6. `npx prisma init`
+6. `npx prisma init` (Prisma 7: `prisma.config.ts`, client needs the `PrismaPg` adapter)
 7. Configure schema
 8. `npx prisma db push`
 9. `npm run dev`
@@ -94,8 +97,8 @@ project-name/
 
 - Use `<script setup>` for components
 - Composables for reusable logic
-- Pinia stores in `stores/` folder
+- Pinia stores in `app/stores/`
 - Server routes for API logic
 - Auto-import for clean code
 - TypeScript for type safety
-- See `frontend-specialist` agent for Vue/Nuxt patterns
+- Vue patterns: Composition API, `<script setup>`, typed props and emits

@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent
 
 # App Builder - Application Building Orchestrator
 
-> Analyzes user's requests, determines tech stack, plans structure, and coordinates agents.
+> Analyzes the request, chooses the stack, plans the structure, then builds phase by phase.
 
 ## 🎯 Selective Reading Rule
 
@@ -16,7 +16,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, Agent
 |------|-------------|--------------|
 | `project-detection.md` | Keyword matrix, project type detection | Starting new project |
 | `tech-stack.md` | Default stack, alternatives | Choosing technologies |
-| `agent-coordination.md` | Agent pipeline, execution order | Coordinating multi-agent work |
+| `build-pipeline.md` | Phases, skills per phase, optional subagents | Planning and executing the build |
 | `scaffolding.md` | Directory structure, core files | Creating project structure |
 | `feature-building.md` | Feature analysis, error handling | Adding features to existing project |
 | `templates/SKILL.md` | **Project templates** | Scaffolding new project |
@@ -31,8 +31,8 @@ Quick-start scaffolding for new projects. **Read the matching template only!**
 |----------|------------|-------------|
 | [nextjs-fullstack](templates/nextjs-fullstack/TEMPLATE.md) | Next.js + Prisma | Full-stack web app |
 | [nextjs-saas](templates/nextjs-saas/TEMPLATE.md) | Next.js + Stripe | SaaS product |
-| [nextjs-static](templates/nextjs-static/TEMPLATE.md) | Next.js + Framer | Landing page |
-| [nuxt-app](templates/nuxt-app/TEMPLATE.md) | Nuxt 3 + Pinia | Vue full-stack app |
+| [nextjs-static](templates/nextjs-static/TEMPLATE.md) | Next.js + Motion | Landing page |
+| [nuxt-app](templates/nuxt-app/TEMPLATE.md) | Nuxt 4 + Pinia | Vue full-stack app |
 | [express-api](templates/express-api/TEMPLATE.md) | Express + JWT | REST API |
 | [python-fastapi](templates/python-fastapi/TEMPLATE.md) | FastAPI | Python API |
 | [react-native-app](templates/react-native-app/TEMPLATE.md) | Expo + Zustand | Mobile app |
@@ -44,14 +44,14 @@ Quick-start scaffolding for new projects. **Read the matching template only!**
 
 ---
 
-## 🔗 Related Agents
+## 🔗 Related Skills
 
-| Agent | Role |
+| Skill | Role |
 |-------|------|
-| `project-planner` | Task breakdown, dependency graph |
-| `frontend-specialist` | UI components, pages |
-| `backend-specialist` | API, business logic |
-| `database-architect` | Schema, migrations |
+| `openspec-authoring` | Plan and task graph |
+| `database-design` | Schema, migrations |
+| `api-patterns` | API shape, auth, errors |
+| `ux-ui-pro-max` | UI and design system |
 
 ---
 
@@ -68,7 +68,7 @@ App Builder Process:
    ├─ API routes (12 endpoints)
    ├─ Pages (feed, profile, upload)
    └─ Components (PostCard, Feed, LikeButton)
-4. Coordinate agents
+4. Build phase by phase (build-pipeline.md)
 5. Report progress
 6. Start preview
 ```

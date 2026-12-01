@@ -119,8 +119,21 @@ class ClassifyTest(unittest.TestCase):
     def test_events_outside_window_do_not_count(self):
         skills = {"foo": make_skill()}
         old = skill_usage.Event("codex", "foo", TODAY - timedelta(days=120), "use")
-        skill_usage.analyse(skills, [old], set(), TODAY, 90, 180)
+        skill_usage.analyse(skills, [old], TODAY, 90, 180)
         self.assertEqual(skills["foo"].recommendation, "ARCHIVE")
+
+    def test_slash_run_of_a_skill_counts_as_use(self):
+        skills = {"foo": make_skill()}
+        run = skill_usage.Event("claude", "foo", TODAY - timedelta(days=1), "command")
+        skill_usage.analyse(skills, [run], TODAY, 90, 180)
+        self.assertEqual(skills["foo"].uses["claude"], 1)
+        self.assertEqual(skills["foo"].recommendation, "KEEP")
+
+    def test_slash_run_of_a_non_skill_is_ignored(self):
+        skills = {"foo": make_skill()}
+        builtin = skill_usage.Event("claude", "model", TODAY - timedelta(days=1), "command")
+        unknown, _ = skill_usage.analyse(skills, [builtin], TODAY, 90, 180)
+        self.assertEqual((sum(skills["foo"].uses.values()), unknown), (0, Counter()))
 
 
 class HeldByUnusedAgentsTest(unittest.TestCase):
@@ -129,9 +142,9 @@ class HeldByUnusedAgentsTest(unittest.TestCase):
                                     recommendation="UNUSED-DEPENDED")}
         self.assertEqual(skill_usage.held_by_unused_agents(skills, Counter()), ["foo"])
 
-    def test_workflow_reference_or_used_agent_keeps_it_off_the_list(self):
+    def test_skill_reference_or_used_agent_keeps_it_off_the_list(self):
         skills = {
-            "foo": make_skill(name="foo", referenced_by=["agent:debugger", "workflow:create"],
+            "foo": make_skill(name="foo", referenced_by=["agent:debugger", "skill:create"],
                               recommendation="UNUSED-DEPENDED"),
             "bar": make_skill(name="bar", referenced_by=["agent:planner"], recommendation="UNUSED-DEPENDED"),
             "baz": make_skill(name="baz", referenced_by=["agent:debugger"], recommendation="KEEP"),
@@ -162,8 +175,8 @@ def make_repo(root: Path) -> None:
         (root / "skills" / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n\n{body}\n")
     (root / "agents").mkdir()
     (root / "agents" / "helper.md").write_text("---\nname: helper\nskills: architecture, foo\n---\n")
-    (root / "global_workflows").mkdir()
-    (root / "global_workflows" / "plan.md").write_text("Think about the architecture first.\n")
+    (root / "skills" / "plan").mkdir()
+    (root / "skills" / "plan" / "SKILL.md").write_text("---\nname: plan\n---\n\nThink about the architecture first.\n")
     (root / "tests" / "skills").mkdir(parents=True)
     (root / "tests" / "skills" / "trigger_cases.json").write_text(json.dumps([
         {"prompt": "only foo", "expect": ["foo"]},
@@ -171,8 +184,7 @@ def make_repo(root: Path) -> None:
     ]))
     (root / "ARCHITECTURE.md").write_text("| Other | `foo` |\n")
     (root / "agents" / "reviewer.md").write_text("---\nname: reviewer\nskills: bar\n---\n\nReviews code.\n")
-    for rules in ("CLAUDE.md", "GEMINI.md", "AGENTS.md"):
-        (root / rules).write_text(RULES)
+    (root / "AGENTS.md").write_text(RULES)
     git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.com"]
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
@@ -190,7 +202,7 @@ class RepoTest(unittest.TestCase):
 
     def test_plain_word_mentions_are_not_references(self):
         refs = skill_usage.dependencies(self.root, ["architecture", "foo", "bar"])
-        self.assertEqual(refs["architecture"], ["agent:helper"])  # "the architecture" in a workflow is prose
+        self.assertEqual(refs["architecture"], ["agent:helper"])  # "the architecture" in another skill is prose
         self.assertEqual(refs["foo"], ["agent:helper", "skill:bar"])
         self.assertEqual(refs["bar"], ["agent:reviewer"])
 
@@ -235,6 +247,22 @@ class RepoTest(unittest.TestCase):
             json.dumps({"prompt": "only foo", "expect": ["foo"]}, sort_keys=True),
         ]))
 
+    def test_golden_eval_travels_with_the_skill(self):
+        (self.root / "skills" / "bar" / "SKILL.md").write_text("---\nname: bar\n---\n\nStandalone.\n")
+        (self.root / "agents" / "reviewer.md").write_text("---\nname: reviewer\n---\n")
+        eval_dir = self.root / "evals" / "golden" / "bar"
+        eval_dir.mkdir(parents=True)
+        (eval_dir / "task1.yaml").write_text("task: x\n")
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
+
+        self.assertEqual(skill_archive.archive(self.root, "bar"), 0)
+        self.assertFalse(eval_dir.exists())
+        self.assertTrue((self.root / "archive" / "skills" / "bar" / "evals" / "task1.yaml").exists())
+
+        self.assertEqual(skill_archive.restore(self.root, "bar"), 0)
+        self.assertTrue((eval_dir / "task1.yaml").exists())
+        self.assertFalse((self.root / "skills" / "bar" / "evals").exists())
+
     def test_agent_body_mention_blocks_even_with_drop_agent_refs(self):
         (self.root / "skills" / "bar" / "SKILL.md").write_text("---\nname: bar\n---\n\nStandalone.\n")
         helper = self.root / "agents" / "helper.md"
@@ -242,24 +270,21 @@ class RepoTest(unittest.TestCase):
         self.assertIn("agent-text:helper", skill_usage.dependencies(self.root, ["foo", "bar"])["foo"])
         self.assertEqual(skill_archive.archive(self.root, "foo", drop_agents=True), 1)
 
-    def test_agent_named_by_a_workflow_is_refused(self):
-        (self.root / "global_workflows" / "review.md").write_text("Delegate to `reviewer`.\n")
+    def test_agent_named_by_a_skill_is_refused(self):
+        (self.root / "skills" / "plan" / "SKILL.md").write_text("---\nname: plan\n---\n\nDelegate to `reviewer`.\n")
         self.assertEqual(skill_archive.archive_agent(self.root, "reviewer"), 1)
         self.assertTrue((self.root / "agents" / "reviewer.md").exists())
 
-    def test_agent_archive_and_restore_round_trip_keeps_rule_files_in_sync(self):
+    def test_agent_archive_and_restore_round_trip_updates_the_rules_table(self):
         self.assertEqual(skill_archive.archive_agent(self.root, "reviewer"), 0)
         self.assertTrue((self.root / "archive" / "agents" / "reviewer.md").exists())
-        texts = {(self.root / f).read_text() for f in ("CLAUDE.md", "GEMINI.md", "AGENTS.md")}
-        self.assertEqual(len(texts), 1)
-        text = texts.pop()
+        text = (self.root / "AGENTS.md").read_text()
         self.assertIn("## Agents (1)", text)
         self.assertNotIn("`reviewer`", text)
         self.assertIn("| `step` | Not an agent row |", text)
 
         self.assertEqual(skill_archive.restore_agent(self.root, "reviewer"), 0)
-        for f in ("CLAUDE.md", "GEMINI.md", "AGENTS.md"):
-            self.assertEqual((self.root / f).read_text(), RULES)
+        self.assertEqual((self.root / "AGENTS.md").read_text(), RULES)
         self.assertFalse((self.root / "archive" / "agents" / "reviewer.rules-row").exists())
 
     def test_classify_agent(self):
@@ -268,7 +293,7 @@ class RepoTest(unittest.TestCase):
                                                   "created": old, **kw})
         self.assertEqual(skill_usage.classify_agent(make(uses=1), TODAY, 90), "KEEP")
         self.assertEqual(skill_usage.classify_agent(make(), TODAY, 90), "ARCHIVE")
-        self.assertEqual(skill_usage.classify_agent(make(referenced_by=["workflow:create"]), TODAY, 90),
+        self.assertEqual(skill_usage.classify_agent(make(referenced_by=["skill:create"]), TODAY, 90),
                          "UNUSED-DEPENDED")
         self.assertEqual(skill_usage.classify_agent(make(created=TODAY), TODAY, 90), "NEW")
 

@@ -1,26 +1,24 @@
 {
   "project": "prompt_base",
-  "lastScanned": "2026-12-01T09:17:10+07:00",
+  "lastScanned": "2026-12-01T10:43:55+07:00",
   "checksums": {
-    "ARCHITECTURE.md": "9e83b091929a89c18870482db4c23669fbd8d1032e00cd6cb4aa62c747a50fde",
-    "README.md": "ca603e57426e04604d4da59a4f233262d51661d15cc63db1d16cc0fc2fa34d6e",
-    "CLAUDE.md": "189e51ce049acc4fcdc2312fc9a6c604af43bdbf93de76ca07b9b8cbdc02deaa",
-    "GEMINI.md": "e83257c97b42c3388c27fc043db99a80b984c3885364b0e5f78393a7cd2f3396",
-    "AGENTS.md": "131bd56da1126f193830a9c7f5611375d8492f1d7e77d1dce7bbb5fa164ab26d",
-    "registry.min.json": "99ba5635bb33b8cd05048b9297de0469e23ef8307e33d2170e20ec46ed9d207c",
-    "Makefile": "4fb8a2ec0b85d4c0b7f2ba937554f9dc0ee9ad054b037e1026e23384bf8b5cc4",
-    "install.manifest.json": "0a5f27f0ae0b9aa44208c612c3b0613021e3934c42a2e02ddd7cc3ba7fe728d6",
-    "settings.json": "51ddb6d9dfd0c46b6cb4b4913407728875b1da3c4aadf8cf70f0f684cd79d658"
+    "ARCHITECTURE.md": "9f5f8a5a515e87e4f77d4c2981932f4a912446eb69b14a4fe812a982397963cb",
+    "README.md": "f6525103193db2de45798a5430bb1da14c9c1b6788bdf546d827f4de88a2d19e",
+    "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
+    "AGENTS.md": "27e9d37b38db262633804356a69c9703fab8cf50fdafd1447fd9cd354fe4db5b",
+    "registry.min.json": "fcfbdb475a3f6ea8c6866bd4b64c54258c212b43b1b33fe0f79ef492056bc291",
+    "Makefile": "c0ebc4dbdfa876cfd598bc0a3ad297d11d04de30c0330d3e7a5a92fa0614c01c",
+    "settings.json": "51ddb6d9dfd0c46b6cb4b4913407728875b1da3c4aadf8cf70f0f684cd79d658",
+    "scripts/install.py": "fac10ed07bab73184b303460bb0d62d02e120ded6d46d586087df2014f004b1c"
   },
   "autoRefreshTriggers": [
     "ARCHITECTURE.md",
     "README.md",
     "CLAUDE.md",
-    "GEMINI.md",
     "AGENTS.md",
     "registry.min.json",
     "Makefile",
-    "install.manifest.json",
-    "settings.json"
+    "settings.json",
+    "scripts/install.py"
   ]
 }

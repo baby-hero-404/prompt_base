@@ -54,11 +54,9 @@ def check_structure():
     else:
         issues.append(f"❌ Missing rules file (GEMINI.md, CLAUDE.md, or AGENTS.md) in {root_dir}")
 
-    # 2. Directory Structure — 3 component types
+    # 2. Directory Structure: skills are required; agents/ is optional (task-shaped subagents only)
     dirs = [
-        f"{root_dir}/agents",
         f"{root_dir}/skills",
-        f"{root_dir}/global_workflows",
     ]
     
     for d in dirs:
@@ -121,15 +119,6 @@ def check_structure():
                 if os.path.exists(os.path.join(d_path, "SKILL.md")):
                     if os.path.abspath(d_path) not in registered_paths:
                          issues.append(f"⚠️ Orphaned skill found: {d_path}")
-
-    # 5. Workflow Verification
-    print("🔍 Checking workflows...")
-    workflow_dir = f"{root_dir}/global_workflows"
-    if os.path.isdir(workflow_dir):
-        workflow_files = [f for f in os.listdir(workflow_dir) if f.endswith(".md")]
-        print(f"✅ Found {len(workflow_files)} workflow(s) in {workflow_dir}")
-    else:
-        issues.append(f"❌ Missing workflow directory: {workflow_dir}")
 
     # 6. Orphaned Agents Check
     agents_dir = f"{root_dir}/agents"

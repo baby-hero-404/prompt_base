@@ -14,7 +14,7 @@ Prose rules are advisory. In long conversations the agent drops them. A check th
 - Adding or wiring a `verify` target so the Stop hook (`tools/verify_gate.py`) can gate completion.
 
 ## Core Principles
-1. **Every rule gets an ID and an enforcement tag** (`[hook] [lint] [test] [review]`). Format and example: `projects/_template/rules/README.md`. Untagged means `[review]`, which means expect drift.
+1. **Every rule gets an ID and an enforcement tag** (`[hook] [lint] [test] [review]`). Format and example: `skills/init-memory/templates/rules/README.md`. Untagged means `[review]`, which means expect drift.
 2. **Automate what a machine can decide.** Line counts, banned regexes, import boundaries, naming: always `[test]` or `[lint]`. Only judgment calls stay `[review]`.
 3. **One check per rule ID, named after it.** A failure message must print the rule ID, the file, and the line, so the agent can fix it without reading the rule file again.
 4. **Wire into `verify-fast` (Stop hook) and `verify` (Full gate).** The Stop hook (`tools/verify_gate.py`) prefers `verify-fast` when defined. Wire fast mechanical checks (format, lint, quick rule checks under 2-3s) into `verify-fast` to keep agent turns snappy and prevent RAM exhaustion when multiple agent CLIs run concurrently. Heavy test suites (integration, e2e) stay in `verify`.
@@ -33,5 +33,5 @@ Prose rules are advisory. In long conversations the agent drops them. A check th
 - Tagging a rule `[test]` with no test behind it.
 - Checks that print "failed" without rule ID and location.
 - Exempting generated code by editing the rule instead of the check's exclude list.
-- Putting enforcement only in chat reminders or `/review`.
+- Putting enforcement only in chat reminders or `/code-review`.
 - A `verify` target that is slow enough (minutes) that people bypass it; keep rule checks under a few seconds.

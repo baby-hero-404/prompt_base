@@ -10,6 +10,8 @@ test:
 	@python3 scripts/test_integration.py
 	@python3 scripts/test_golden_eval.py
 	@python3 -m unittest discover -s tests/skills -p "test_*.py"
+	@python3 -m unittest discover -s tools/tests -p "test_*.py"
+	@python3 -m unittest discover -s tests/install -p "test_*.py"
 
 # Fast gate used by the Stop hook (R11): structure audit & memory freshness (< 2s, low RAM)
 verify-fast: audit memory-stale
@@ -67,7 +69,7 @@ skill-restore:
 	@if [ -z "$(SKILL)" ]; then echo "SKILL required"; exit 1; fi
 	@python3 scripts/skill_archive.py restore "$(SKILL)"
 
-# Same for agents; also updates the Agents table in CLAUDE.md, GEMINI.md and AGENTS.md
+# Same for agents; also updates the Agents table in AGENTS.md when it has one
 agent-archive:
 	@if [ -z "$(AGENT)" ]; then echo "AGENT required"; exit 1; fi
 	@python3 scripts/skill_archive.py archive --agent "$(AGENT)"
@@ -93,69 +95,33 @@ eval-all:
 	done
 
 # Install/Update shared runtime locally to ~/.agents
-# Canonical home for shared tools, trust list, and memory store across all agents.
+# Canonical home for shared tools, trust list, memory store and the install record.
 install-agents:
 	@echo "Installing shared runtime to ~/.agents..."
 	@mkdir -p ~/.agents/tools ~/.agents/prompt_base_memory
 	@cp -f tools/*.py ~/.agents/tools/
 	@echo "Shared ~/.agents runtime complete."
 
-# Install/Update locally to ~/.gemini
-# NOTE: context-memory-engine hooks are intentionally NOT registered here.
-# Gemini's hook stdin schema is unverified
-# (adapter unverified, Task 3.4) - registering blind would risk misparsing a payload we've never seen.
-# A pre-existing ~/.gemini/settings.json is backed up/restored around the copy step
-# so this install never clobbers a user's own settings.
+# Each install renders AGENTS.md into the tool's rules file (inside prompt-base markers) and
+# copies skills (and agents for Claude). Only paths recorded in ~/.agents/prompt_base/installed.json
+# are replaced or removed; the user's own skills, agents and rules are left alone (scripts/install.py).
+# Optional personal layer: ~/.agents/personal.md (template: docs/personal-template.md).
+
+# Antigravity: rules ~/.gemini/GEMINI.md, skills ~/.gemini/config/skills.
+# Hooks are merged into ~/.gemini/config/hooks.json without dropping the user's own entries.
 install-gemini: install-agents
-	@echo "Installing to ~/.gemini..."
-	@mkdir -p ~/.gemini/config
-	@rm -rf ~/.gemini/tools ~/.gemini/agents ~/.gemini/skills ~/.gemini/global_workflows ~/.gemini/config/skills ~/.gemini/config/global_workflows
-	@if [ -f ~/.gemini/settings.json ]; then cp ~/.gemini/settings.json ~/.gemini/.pb_settings_backup.json; fi
-	@python3 scripts/install_manifest.py ~/.gemini
-	@mv ~/.gemini/skills ~/.gemini/config/skills
-	@mv ~/.gemini/global_workflows ~/.gemini/config/global_workflows
-	@if [ -f ~/.gemini/.pb_settings_backup.json ]; then mv ~/.gemini/.pb_settings_backup.json ~/.gemini/settings.json; else rm -f ~/.gemini/settings.json; fi
-	@rm -f ~/.gemini/CLAUDE.md ~/.gemini/AGENTS.md
-	@rm -rf ~/.gemini/tools
-	@ln -sfn ~/.agents/tools ~/.gemini/tools
-	@bash scripts/cleanup.sh ~/.gemini
+	@python3 scripts/install.py gemini
 	@python3 scripts/install_gemini_hooks.py --source hooks.gemini.json --dest ~/.gemini/config/hooks.json
-	@echo "Gemini Install complete."
 
-# Install/Update locally to ~/.claude
-# A pre-existing ~/.claude/settings.json is backed up before the blanket copy (which
-# would otherwise overwrite it with this repo's tracked settings.json) and restored
-# right after, so scripts/install_settings.py can safely MERGE our hook entries into
-# the user's real prior settings instead of destroying them.
+# Claude Code: rules ~/.claude/CLAUDE.md, skills ~/.claude/skills, agents ~/.claude/agents.
+# Hook entries are merged into the user's ~/.claude/settings.json, never replacing it.
 install-claude: install-agents
-	@echo "Installing to ~/.claude..."
-	@mkdir -p ~/.claude/skills ~/.claude/commands
-	@rm -rf ~/.claude/tools ~/.claude/agents ~/.claude/skills ~/.claude/global_workflows
-	@if [ -f ~/.claude/settings.json ]; then cp ~/.claude/settings.json ~/.claude/.pb_settings_backup.json; fi
-	@python3 scripts/install_manifest.py ~/.claude
-	@if [ -f ~/.claude/.pb_settings_backup.json ]; then mv ~/.claude/.pb_settings_backup.json ~/.claude/settings.json; else rm -f ~/.claude/settings.json; fi
+	@python3 scripts/install.py claude
 	@python3 scripts/install_settings.py --source settings.json --dest ~/.claude/settings.json
-	@rm -f ~/.claude/GEMINI.md ~/.claude/AGENTS.md
-	@rm -rf ~/.claude/tools
-	@ln -sfn ~/.agents/tools ~/.claude/tools
-	@find ~/.claude/commands -maxdepth 1 -type l ! -exec test -e {} \; -delete
-	@find ~/.claude/global_workflows -maxdepth 1 -name "*.md" -exec ln -snf {} ~/.claude/commands/ \;
-	@bash scripts/cleanup.sh ~/.claude
-	@echo "Claude Install complete."
 
-# Install/Update locally to ~/.codex
-# Global Skills will be available at ~/.codex/skills/ and callable via $skill-name or /skills.
-# Global rules are placed at ~/.codex/AGENTS.md.
+# Codex CLI: rules ~/.codex/AGENTS.md, skills ~/.agents/skills (run with $name or /skills).
 install-codex: install-agents
-	@echo "Installing to ~/.codex..."
-	@mkdir -p ~/.codex/skills
-	@rm -rf ~/.codex/tools ~/.codex/agents ~/.codex/skills ~/.codex/global_workflows
-	@python3 scripts/install_manifest.py ~/.codex
-	@rm -f ~/.codex/GEMINI.md ~/.codex/CLAUDE.md
-	@rm -rf ~/.codex/tools
-	@ln -sfn ~/.agents/tools ~/.codex/tools
-	@bash scripts/cleanup.sh ~/.codex
-	@echo "Codex Install complete."
+	@python3 scripts/install.py codex
 
 # Install for all supported assistants
 install: install-agents install-gemini install-claude install-codex

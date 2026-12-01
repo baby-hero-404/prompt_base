@@ -9,47 +9,22 @@ def test_integration():
     
     print(f"📁 Project root: {project_root}")
     
-    # 1. Verify Rules (GEMINI.md, CLAUDE.md, AGENTS.md)
+    # 1. Rules: AGENTS.md is the single source; CLAUDE.md only imports it (installs are rendered)
     print("\n--- 1. Rules ---")
-    for rule_file in ["GEMINI.md", "CLAUDE.md", "AGENTS.md"]:
-        rule_path = os.path.join(project_root, rule_file)
-        if os.path.exists(rule_path):
-            print(f"✅ Rules file exists: {rule_file}")
-        else:
-            print(f"❌ Missing Rules file: {rule_file}")
+    agents_md = os.path.join(project_root, "AGENTS.md")
+    claude_md = os.path.join(project_root, "CLAUDE.md")
+    if not os.path.exists(agents_md):
+        print("❌ Missing rules source: AGENTS.md")
+        sys.exit(1)
+    with open(claude_md) as f:
+        if f.read().strip() != "@AGENTS.md":
+            print("❌ CLAUDE.md must contain only @AGENTS.md")
             sys.exit(1)
-
-    # CLAUDE.md, GEMINI.md, and AGENTS.md must carry identical rules (only the Layout paths differ)
-    def rules_section(name):
-        with open(os.path.join(project_root, name), "r") as f:
-            text = f.read()
-        return text[text.find("## Rules"):]
-
-    claude_rules = rules_section("CLAUDE.md")
-    gemini_rules = rules_section("GEMINI.md")
-    agents_rules = rules_section("AGENTS.md")
-
-    if claude_rules == gemini_rules == agents_rules:
-        print(f"✅ CLAUDE.md, GEMINI.md, and AGENTS.md rules are in sync")
-    else:
-        if claude_rules != gemini_rules:
-            print(f"❌ CLAUDE.md and GEMINI.md rules differ (from '## Rules' onward)")
-        if claude_rules != agents_rules:
-            print(f"❌ CLAUDE.md and AGENTS.md rules differ (from '## Rules' onward)")
+    if os.path.exists(os.path.join(project_root, "GEMINI.md")):
+        print("❌ GEMINI.md is rendered at install; do not keep a copy in the repo")
         sys.exit(1)
+    print("✅ AGENTS.md is the rules source; CLAUDE.md imports it")
 
-    # 2. Verify Workflows (global_workflows/)
-    print("\n--- 2. Workflows ---")
-    workflow_dir = os.path.join(project_root, "global_workflows")
-    if os.path.isdir(workflow_dir):
-        workflows = [f for f in os.listdir(workflow_dir) if f.endswith(".md")]
-        print(f"✅ Workflow directory exists with {len(workflows)} workflow(s)")
-        for w in sorted(workflows):
-            print(f"   📄 {w}")
-    else:
-        print(f"❌ Missing workflow directory: global_workflows/")
-        sys.exit(1)
-    
     # 3. Verify Skills (skills/)
     print("\n--- 3. Skills ---")
     skill_dir = os.path.join(project_root, "skills")
@@ -62,15 +37,11 @@ def test_integration():
         print(f"❌ Missing skill directory: skills/")
         sys.exit(1)
     
-    # 4. Verify Agents
+    # 4. Agents are optional (task-shaped subagents only)
     print("\n--- 4. Agents ---")
     agents_dir = os.path.join(project_root, "agents")
-    if os.path.isdir(agents_dir):
-        agents = [f for f in os.listdir(agents_dir) if f.endswith(".md")]
-        print(f"✅ Agents directory exists with {len(agents)} agent(s)")
-    else:
-        print(f"❌ Missing agents directory")
-        sys.exit(1)
+    agents = [f for f in os.listdir(agents_dir) if f.endswith(".md")] if os.path.isdir(agents_dir) else []
+    print(f"✅ {len(agents)} agent(s)")
     
     # 5. Verify Registry
     print("\n--- 5. Registry ---")
@@ -91,10 +62,8 @@ def test_integration():
         sys.exit(1)
 
     print("\n🎉 INTEGRATION TEST PASSED!")
-    print("All 3 component types validated:")
-    print("  1. Rules     → GEMINI.md / CLAUDE.md / AGENTS.md ✅")
-    print("  2. Workflows → global_workflows/*.md ✅")
-    print("  3. Skills    → skills/*/SKILL.md ✅")
+    print("  Rules  → AGENTS.md (CLAUDE.md imports it) ✅")
+    print("  Skills → skills/*/SKILL.md ✅")
 
 if __name__ == "__main__":
     test_integration()

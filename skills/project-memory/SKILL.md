@@ -102,7 +102,7 @@ docs/ai/
 └── progress/         # optional TASK_STATUS.md / PHASE_PLAN.md
 ```
 
-Templates: `projects/_template/` (`PROFILE.md`, `DOMAIN.md`, `manifest.json`, `projects/_template/rules/README.md` for the rule ID + enforcement tag convention). `DOMAIN.md` Invariant Rules cite the project's own rule IDs, e.g. `1.2 [test] domain/ never imports Flutter`, capped at about 13 lines because they are re-injected into context.
+Templates: the `init-memory` skill's `skills/init-memory/templates/` (`PROFILE.md`, `DOMAIN.md`, `manifest.json`, `skills/init-memory/templates/rules/README.md` for the rule ID + enforcement tag convention). `DOMAIN.md` Invariant Rules cite the project's own rule IDs, e.g. `1.2 [test] domain/ never imports Flutter`, capped at about 13 lines because they are re-injected into context.
 
 The older `AI_PROJECT_CONTEXT.md` / `PROJECT_INDEX.md` / `CODING_PATTERNS.md` files are superseded by `PROFILE.md` + `DOMAIN.md`.
 

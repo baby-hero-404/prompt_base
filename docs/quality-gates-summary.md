@@ -4,11 +4,12 @@ This document summarizes all the testing mechanisms (Quality Gates) currently im
 
 | Tier | Name | What it checks | Example Test Case / Data | How to run |
 |---|---|---|---|---|
-| **Tier 1** | **Linter** (`skill_lint.py`) | Validates YAML frontmatter, ensures `description` is not empty, and checks Markdown formatting. | *Checks if `SKILL.md` contains valid YAML and has `description: "..."`* | `make skill-check` |
+| **Tier 1** | **Linter** (`skill_lint.py`) | Validates YAML frontmatter; `description` must contain "Use when" or "Triggers on"; body over 150 lines warns, over 300 fails; warns when `reviewed:` is older than 180 days. | *Fails if `SKILL.md` has no frontmatter or a description with no trigger.* | `make skill-check` |
 | **Tier 2** | **Trigger Test** (`trigger_test.py`) | Deterministic keyword test, no LLM: matches each prompt against the `Triggers on` keywords (whole-word regex) and scores Precision & Recall per skill. A skill with zero cases only prints a WARN. | **Input**: `"start tdd"`<br>**Expects**: `["tdd-workflow"]`<br>*(from `tests/skills/trigger_cases.json`)* | `make skill-check` |
 | **Tier 0** | **Contract Check** (`skill_contract.py`) | Static analysis. Verifies that any file paths, CLIs, or other skills referenced in your prompt actually exist. | *Fails if your prompt says `Run python foo.py` but `foo.py` doesn't exist.* | `make skill-check` |
 | **Tier 3** | **Golden Eval** (`golden_eval.py`) | LLM-as-a-Judge regression testing. Simulates a read-only agent loop (read/list/grep, no edits, no test runs) on real tasks and compares New vs Old (`--baseline`, default `HEAD`) and New vs no skill. WORSE against either, or any judge error, fails the run. | **Input**: `task1.yaml` (Ask agent to explore codebase).<br>**Judge**: Evaluates Constructiveness & Format. | `make skill-eval SKILL=<name>`; `make eval-coverage` lists skills without golden tasks |
-| **System** | **Integration Test** (`test_integration.py`) | Ensures core system features (like Registry generation, Python scripts) work end-to-end. | *Creates a dummy skill, builds registry, and asserts output.* | `make test` |
+| **System** | **Integration Test** (`test_integration.py`) | Ensures core features work end-to-end: registry generation, scaffolding, and the rules layout (`AGENTS.md` is the only rules source, `CLAUDE.md` is `@AGENTS.md`). | *Creates a dummy skill, builds the registry, and asserts output.* | `make test` |
+| **System** | **Install tests** (`tests/install/`) | Rules rendering per tool and the ownership-based installer, run against a temporary `HOME` and a fake repo. | *A user's own skill, agent and rules text survive install and reinstall; a skill dropped from the repo is removed; broken markers refuse with nothing written.* | `make test` |
 | **Lifecycle** | **Usage report** (`skill_usage.py`) | Read-only: counts skill loads in local Claude Code, Codex and Antigravity logs, adds token cost, review age and dependencies, recommends KEEP / NEW / SLIM / REVIEW / UNUSED-DEPENDED / ARCHIVE. Lint warns when `reviewed:` is older than 180 days. | *A skill with 0 loads in 90 days and no references is marked ARCHIVE.* | `make skill-usage`; `make skill-archive SKILL=<name>` |
 | **System** | **Checklist** (`checklist.py`) | Audits the project structure to find orphaned skills or broken setups. | *Fails if a skill directory exists but is missing from registry.* | `make audit` |
 
@@ -18,7 +19,7 @@ This document summarizes all the testing mechanisms (Quality Gates) currently im
    Located in `tests/skills/trigger_cases.json`.
    ```json
    [
-     {"prompt": "optimize seo", "expect": ["seo-fundamentals"]},
+     {"prompt": "start tdd", "expect": ["tdd-workflow"]},
      {"prompt": "hello how are you", "expect": []}
    ]
    ```

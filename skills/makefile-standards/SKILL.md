@@ -6,47 +6,47 @@ allowed-tools: Read, Write, Edit, Glob, Grep
 
 # Makefile Standards
 
-> Convention dùng chung cho `Makefile` ở mọi project (Node, Go, Python, frontend, backend...).
-> Áp dụng khi tạo mới hoặc chỉnh sửa Makefile của bất kỳ project nào — không áp dụng ngược
-> cho tooling nội bộ của framework prompt-base (xem Exceptions).
+> One shared `Makefile` convention for every project (Node, Go, Python, frontend, backend...).
+> Apply it when creating or editing any project's Makefile. It does not apply to the prompt-base
+> framework's own tooling (see Exceptions).
 
 ## When to Use
-- Tạo Makefile mới cho một project.
-- Được yêu cầu "chuẩn hóa"/"đồng bộ" Makefile giữa nhiều project.
-- Review một Makefile có sẵn và phát hiện target lệch chuẩn.
+- Creating a new Makefile for a project.
+- Asked to "standardize" or "align" Makefiles across several projects.
+- Reviewing an existing Makefile and finding targets that drift from the convention.
 
 ## Core Principles
-1. **Tên target cố định** — dùng đúng tên: `help`, `install`, `clean`, `lint`, `test`, `upgrade`,
-   `verify`, `verify-fast`, và khi áp dụng: `build`, `deploy`, `release`. Không dùng tên tương đương (`tests`, `setup`,
+1. **Fixed target names**: use exactly `help`, `install`, `clean`, `lint`, `test`, `upgrade`,
+   `verify`, `verify-fast`, and when they apply `build`, `deploy`, `release`. No synonyms (`tests`, `setup`,
    `linting`, `update`).
-2. **`upgrade` = nâng toàn bộ dependency lên bản mới nhất** (giống `go get -u ./... && go mod
-   tidy` ở Go) rồi **tự chạy `test` ngay sau** để phát hiện breaking change. Khác với `install`
-   (chỉ cài đúng theo lock file hiện có, không đổi version).
-3. **`help` là default goal** (`.DEFAULT_GOAL := help`) — `make` không argument chỉ in danh sách
-   target, không chạy side effect nào khác.
-4. **Mỗi target có dòng `## <mô tả ngắn>` ngay trên nó** để `help` tự parse (xem Reference).
-5. **Không tạo target rỗng/no-op** cho thứ project không có — bỏ qua target đó hoàn toàn.
-6. **Logic dài (>1-2 lệnh) đẩy ra `scripts/<name>.sh`**, Makefile chỉ gọi script.
-7. Mọi target khai báo trong `.PHONY`.
-8. `deploy`/`release` không chạy tự động/ngầm chưa xác nhận — tuân theo nguyên tắc
-   "ask before destructive/irreversible" trong `CLAUDE.md` và 5-phase deployment process.
-9. **Phân tầng `verify-fast` và `verify`**: `verify-fast` là gate siêu nhẹ (< 2-3s, ít RAM, chỉ chạy
-   fast lint + mechanical rule checks) cho Stop hook (`verify_gate.py`), giúp nhiều agent CLI chạy
-   đồng thời không bị nghẽn hay tràn RAM. `verify` là gate đầy đủ (chạy full test suite, e2e, integration)
-   chạy trước khi commit hoặc hoàn thành task.
+2. **`upgrade` = move every dependency to its latest version** (like `go get -u ./... && go mod
+   tidy` in Go), then **run `test` right after** to catch breaking changes. Different from `install`,
+   which installs exactly what the lockfile pins and changes no versions.
+3. **`help` is the default goal** (`.DEFAULT_GOAL := help`): `make` with no argument only prints the
+   target list and has no other side effect.
+4. **Every target has a `## <short description>` comment** on its line so `help` can parse it (see Reference).
+5. **No empty or no-op targets** for things the project does not have: leave the target out.
+6. **Logic longer than 1–2 commands goes into `scripts/<name>.sh`**; the Makefile only calls the script.
+7. Every target is declared in `.PHONY`.
+8. `deploy`/`release` never run automatically or without confirmation: follow the
+   "ask before destructive or irreversible" rule (R4) and the 5-phase deployment process (`/deploy`).
+9. **Two tiers, `verify-fast` and `verify`**: `verify-fast` is a very light gate (under 2–3 s, little RAM;
+   fast lint and mechanical rule checks only) for the Stop hook (`verify_gate.py`), so several agent CLIs can
+   run at once without stalling or running out of memory. `verify` is the full gate (whole test suite, e2e,
+   integration), run before committing or finishing a task.
 
-Xem bảng target đầy đủ, mẫu `help` tự document, và checklist trong
+The full target table, the self-documenting `help` template and the checklist are in
 `references/makefile-standards.md`.
 
 ## Anti-Patterns
-- Đổi tên target chuẩn (`setup` thay cho `install`, `tests` thay cho `test`) → phá đồng bộ
-  giữa các project.
-- Nhồi logic dài, nhiều dòng `&&`/`;` trực tiếp vào target thay vì tách ra `scripts/`.
-- Thêm `deploy`/`release` tự chạy trong CI mà không có bước xác nhận.
-- Copy cứng target của framework prompt-base (`registry`, `skill-check`, `memory-*`...) vào
-  project ứng dụng khác — đó là tooling riêng, không phải chuẩn chung.
+- Renaming standard targets (`setup` for `install`, `tests` for `test`): breaks consistency
+  across projects.
+- Packing long multi-line `&&`/`;` logic straight into a target instead of moving it to `scripts/`.
+- Adding `deploy`/`release` that run on their own in CI with no confirmation step.
+- Copying the prompt-base framework's own targets (`registry`, `skill-check`, `memory-*`...) into
+  application projects: that is framework tooling, not part of the shared convention.
 
 ## Exceptions
-`Makefile` ở root repo `prompt_base` **không** theo chuẩn này — nó là tooling đặc thù cho
-framework (registry, skill-check, install-claude/install-gemini, memory-*). Chuẩn này chỉ áp
-dụng khi tạo/sửa Makefile cho các project ứng dụng khác.
+The `Makefile` at the root of the `prompt_base` repo does **not** follow this convention: it is tooling
+specific to the framework (registry, skill-check, install-claude/install-gemini/install-codex, memory-*).
+The convention applies only when creating or editing Makefiles for other application projects.
