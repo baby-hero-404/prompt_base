@@ -1,4 +1,4 @@
-"""Tests for skills/pdf-report-writing/scripts. Standard library only.
+"""Tests for packs/pack-specialty/skills/pdf-report-writing/scripts. Standard library only.
 
 Run: python3 -m unittest discover -s tests/skills -p "test_*.py"
 Integration tests need poppler-utils and are skipped without it.
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the installed skill folder
-SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "pdf-report-writing" / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[2] / "packs" / "pack-specialty" / "skills" / "pdf-report-writing" / "scripts"
 HAS_POPPLER = all(shutil.which(t) for t in ("pdfinfo", "pdffonts", "pdftotext", "pdftoppm"))
 
 

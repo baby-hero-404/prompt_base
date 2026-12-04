@@ -51,12 +51,13 @@ def test_integration():
         with open(registry_path, "r") as f:
             registry = json.load(f)
         
-        # Verify skill paths point to skills/
+        # Verify skill paths point to skills/ or packs/pack-*/skills/
         for skill in registry.get("skills", []):
-            if not skill["path"].startswith("skills/"):
-                print(f"❌ Skill path not updated: {skill['path']}")
+            path = skill["path"]
+            if not (path.startswith("skills/") or path.startswith("packs/pack-")):
+                print(f"❌ Skill path not updated: {path}")
                 sys.exit(1)
-        print("✅ Registry exists and all skill paths use skills/")
+        print("✅ Registry exists and all skill paths use skills/ or packs/")
     else:
         print(f"❌ Missing registry: registry.min.json")
         sys.exit(1)

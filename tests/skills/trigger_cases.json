@@ -535,5 +535,35 @@
     "expect": [
       "ux-ui-pro-max"
     ]
+  },
+  {
+    "prompt": "align our ubiquitous language and update the glossary for these domain model entities",
+    "expect": [
+      "domain-modeling"
+    ]
+  },
+  {
+    "prompt": "spot naming drift and entity terminology inconsistencies",
+    "expect": [
+      "domain-modeling"
+    ]
+  },
+  {
+    "prompt": "do a decision tree interview and stress test requirements before coding",
+    "expect": [
+      "grilling"
+    ]
+  },
+  {
+    "prompt": "draft a pull request description with blast radius and two-way door analysis",
+    "expect": [
+      "pr"
+    ]
+  },
+  {
+    "prompt": "refactor agents md using writing for agents and prompt token hygiene",
+    "expect": [
+      "writing-for-agents"
+    ]
   }
 ]

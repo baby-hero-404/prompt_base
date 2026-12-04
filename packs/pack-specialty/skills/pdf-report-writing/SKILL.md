@@ -68,11 +68,11 @@ Scope: writing, layout, export and QA of reports. Merging, splitting, filling or
 
 | Script | Does |
 |---|---|
-| `python3 skills/pdf-report-writing/scripts/generate_pdf.py SRC -o OUT [--engine auto/typst/weasyprint/chromium] [--ua]` | Renders with the right engine flags (tags on; PDF/UA-1 with `--ua`) |
-| `python3 skills/pdf-report-writing/scripts/validate_pdf.py OUT [--ua] [--json]` | Title, tags, embedded fonts, Unicode maps, text, language/outline markers; veraPDF when `--ua` |
-| `python3 skills/pdf-report-writing/scripts/check_layout.py OUT [--out DIR] [--dpi 60]` | Page sizes, empty or image-only pages, PNG previews to inspect |
+| `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py SRC -o OUT [--engine auto/typst/weasyprint/chromium] [--ua]` | Renders with the right engine flags (tags on; PDF/UA-1 with `--ua`) |
+| `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/validate_pdf.py OUT [--ua] [--json]` | Title, tags, embedded fonts, Unicode maps, text, language/outline markers; veraPDF when `--ua` |
+| `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/check_layout.py OUT [--out DIR] [--dpi 60]` | Page sizes, empty or image-only pages, PNG previews to inspect |
 
-Exit codes: 0 pass, 1 a check failed, 2 usage error or missing tool. Run them with the paths shown (installs rewrite `python3 skills/` to the installed skill folder); paths are not relative to the user's project.
+Exit codes: 0 pass, 1 a check failed, 2 usage error or missing tool. Run them with the paths shown (installs rewrite `python3 packs/pack-specialty/skills/` to the installed skill folder); paths are not relative to the user's project.
 
 Optional CLI: typst
 Optional CLI: weasyprint

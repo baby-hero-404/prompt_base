@@ -128,6 +128,39 @@ class CoverageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(ge.load_tasks(Path(d), "nothing"), [])
 
+    def test_pack_lookup_coverage_without_duplicates_and_baseline_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "skills" / "alpha").mkdir(parents=True)
+            (root / "skills" / "alpha" / "SKILL.md").write_text("alpha")
+            (root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing").mkdir(parents=True)
+            (root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing" / "SKILL.md").write_text("pdf new")
+            (root / "evals" / "golden" / "pdf-report-writing").mkdir(parents=True)
+            (root / "evals" / "golden" / "pdf-report-writing" / "task1.yaml").write_text("prompt: p\nrubric: []\n")
+
+            skill_dir = ge.find_skill_dir(root, "pdf-report-writing")
+            self.assertEqual(skill_dir, root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing")
+            self.assertEqual(len(ge.load_tasks(root, "pdf-report-writing")), 1)
+
+            covered, missing = ge.coverage(root)
+            self.assertEqual(covered, ["pdf-report-writing"])
+            self.assertEqual(missing, ["alpha"])
+
+            # Pre-move baseline fallback resolves former skills/<id>/SKILL.md when packs/... is missing at ref
+            def fake_load_baseline(r, rel_path, ref):
+                if str(rel_path) == "skills/pdf-report-writing/SKILL.md":
+                    return "pdf old"
+                raise RuntimeError("missing at ref")
+
+            with mock.patch.object(ge, "load_baseline", side_effect=fake_load_baseline):
+                old = ge.load_skill_baseline(root, skill_dir / "SKILL.md", "HEAD~1", "pdf-report-writing")
+            self.assertEqual(old, "pdf old")
+
+            # Missing at both paths still raises RuntimeError (maps to UNVERIFIED in main)
+            with mock.patch.object(ge, "load_baseline", side_effect=RuntimeError("absent")):
+                with self.assertRaises(RuntimeError):
+                    ge.load_skill_baseline(root, skill_dir / "SKILL.md", "HEAD~1", "pdf-report-writing")
+
 
 class UsageTests(unittest.TestCase):
     def test_full_usage(self):

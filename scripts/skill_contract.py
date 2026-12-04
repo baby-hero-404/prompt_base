@@ -1,124 +1,249 @@
 #!/usr/bin/env python3
-import sys
+"""Static contract validator for skills under skills/ and packs/*/skills/."""
+from __future__ import annotations
+
 import json
 import re
 import shutil
+import sys
 from pathlib import Path
 
-def extract_clean_content(content):
-    # Remove code blocks
-    content = re.sub(r'```.*?```', '', content, flags=re.DOTALL)
-    # Remove contract:ignore blocks
-    content = re.sub(r'<!--\s*contract:ignore\s*-->.*?<!--\s*/contract:ignore\s*-->', '', content, flags=re.DOTALL)
-    return content
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
-def main():
-    root_dir = Path(__file__).resolve().parent.parent
-    registry_path = root_dir / 'registry.min.json'
-    
-    if not registry_path.exists():
-        print("registry.min.json not found")
-        sys.exit(1)
-        
-    with open(registry_path, 'r') as f:
-        registry = json.load(f)
-        
-    valid_skills = set()
-    for skill in registry.get('skills', []):
-        skill_id = skill['id']
-        skill_path = root_dir / skill['path']
-        if not skill_path.exists():
-            print(f"WARN: Registry references missing path {skill_path}")
+
+IMPERATIVE_RE = re.compile(
+    r"\b(?:use|run|invoke|call|delegate(?:\s+to)?|follow|trigger|start|execute|switch\s+to)\b",
+    re.IGNORECASE,
+)
+USER_DIRECTED_RE = re.compile(
+    r"(?:\b(?:tell|ask)\s+the\s+user\s+to\b|\bthe\s+user\s+(?:can\s+)?runs?\b"
+    r"|\bonly\s+for\s+projects\s+that\s+ran\b|\b(?:suggest|mention)\s+`?/[a-z0-9-]+)",
+    re.IGNORECASE,
+)
+SLASH_REF_RE = re.compile(r"(?:^|[\s`(])/([a-z0-9-]+)(?=[\s`),.;:!?]|$)")
+SKILL_REF_RE = re.compile(r"\b([a-z0-9-]+)\s+(skill|agent)\b", re.IGNORECASE)
+POSSESSIVE_SKILL_RE = re.compile(r"\b([a-z0-9-]+)\s+skill's\b", re.IGNORECASE)
+
+
+def extract_clean_content(content: str) -> str:
+    """Remove YAML frontmatter, fenced code blocks, and contract:ignore blocks."""
+    body = content
+    if body.startswith("---"):
+        end_fm = body.find("---", 3)
+        if end_fm != -1:
+            body = body[end_fm + 3 :]
+    body = re.sub(r"```.*?```", "", body, flags=re.DOTALL)
+    body = re.sub(
+        r"<!--\s*contract:ignore\s*-->.*?<!--\s*/contract:ignore\s*-->",
+        "",
+        body,
+        flags=re.DOTALL,
+    )
+    return body
+
+
+def parse_frontmatter(content: str) -> dict:
+    """Parse YAML frontmatter using PyYAML when available, else simple fallback."""
+    if not content.startswith("---"):
+        return {}
+    end_fm = content.find("---", 3)
+    if end_fm == -1:
+        return {}
+    fm_str = content[3:end_fm]
+    if yaml is not None:
+        try:
+            loaded = yaml.safe_load(fm_str)
+            return loaded if isinstance(loaded, dict) else {}
+        except yaml.YAMLError:
+            return {}
+    meta: dict[str, object] = {}
+    for line in fm_str.splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            val = v.strip().strip('"').strip("'")
+            if val.lower() == "true":
+                meta[k.strip()] = True
+            elif val.lower() == "false":
+                meta[k.strip()] = False
+            else:
+                meta[k.strip()] = val
+    return meta
+
+
+def iter_skill_dirs(root_dir: Path) -> list[tuple[str, Path]]:
+    """Yield (pack_name, skill_dir) for skills/ ('core') and packs/pack-*/skills/."""
+    found: list[tuple[str, Path]] = []
+    skills_dir = root_dir / "skills"
+    if skills_dir.is_dir():
+        for skill_dir in sorted(skills_dir.iterdir()):
+            if skill_dir.is_dir() and (skill_dir / "SKILL.md").is_file():
+                found.append(("core", skill_dir))
+    packs_dir = root_dir / "packs"
+    if packs_dir.is_dir():
+        for pack_dir in sorted(packs_dir.iterdir()):
+            pack_skills = pack_dir / "skills"
+            if pack_dir.is_dir() and pack_skills.is_dir():
+                for skill_dir in sorted(pack_skills.iterdir()):
+                    if skill_dir.is_dir() and (skill_dir / "SKILL.md").is_file():
+                        found.append((pack_dir.name, skill_dir))
+    return found
+
+
+def find_nesting_violations(
+    skill_name: str, clean_body: str, user_invoked: set[str]
+) -> list[str]:
+    """Return nested user-invoked skill violations found in clean_body."""
+    violations: list[str] = []
+    for raw_line in clean_body.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
             continue
-        valid_skills.add(skill_id)
-            
-    valid_agents = set()
-    for agent in registry.get('agents', []):
-        valid_agents.add(agent['name'])
-        
-    errors = 0
-    warnings = 0
-    
-    skills_dir = root_dir / 'skills'
-    if skills_dir.exists():
-        for skill_dir in skills_dir.iterdir():
-            if not skill_dir.is_dir():
-                continue
-                
-            skill_md = skill_dir / 'SKILL.md'
-            if not skill_md.exists():
-                continue
-                
-            with open(skill_md, 'r') as f:
-                content = f.read()
-                
-            # Extract allowed tools
-            allowed_tools = set()
-            if content.startswith('---'):
-                end_fm = content.find('---', 3)
-                if end_fm != -1:
-                    fm_str = content[3:end_fm]
-                    for line in fm_str.split('\n'):
-                        if line.startswith('allowed-tools:'):
-                            parts = line.split(':', 1)[1].split(',')
-                            allowed_tools = {p.strip() for p in parts}
-                            
-            clean_content = extract_clean_content(content)
-            
-            # Verifies backtick repo paths exist
-            paths = re.findall(r'`([a-zA-Z0-9_\-\./]+/[a-zA-Z0-9_\-\.]+)`', clean_content)
-            for p in paths:
-                if p.startswith('http') or '<' in p or '>' in p:
-                    continue
-                target_root = root_dir / p
-                target_skill = skill_dir / p
-                if not target_root.exists() and not target_skill.exists():
-                    print(f"ERROR: Path `{p}` referenced in {skill_dir.name} does not exist.")
-                    errors += 1
-                    
-            # Verifies referenced skills and agents
-            refs = re.findall(r'\b([a-z0-9-]+)\s+(skill|agent)\b', clean_content, re.IGNORECASE)
-            for ref_name, ref_type in refs:
-                ref_name = ref_name.lower()
-                
-                # Heuristic: only check dangling references if they contain a hyphen 
-                # (since most skill/agent names do, and it avoids catching "this skill", "a skill")
-                if '-' not in ref_name:
-                    continue
-                    
-                if ref_type.lower() == 'skill':
-                    if ref_name not in valid_skills:
-                        print(f"ERROR: Dangling reference to skill '{ref_name}' in {skill_dir.name}.")
-                        errors += 1
-                elif ref_type.lower() == 'agent':
-                    if ref_name not in valid_agents:
-                        print(f"ERROR: Dangling reference to agent '{ref_name}' in {skill_dir.name}.")
-                        errors += 1
-                        
-            # Verifies named CLIs
-            clis = re.findall(r'(?i)(Optional)?\s*CLI:\s*([a-zA-Z0-9_-]+)', clean_content)
-            for optional, cli in clis:
-                if not shutil.which(cli):
-                    if optional:
-                        print(f"WARN: Optional CLI '{cli}' not found in environment ({skill_dir.name}).")
-                        warnings += 1
-                    else:
-                        print(f"ERROR: Required CLI '{cli}' not found in environment ({skill_dir.name}).")
-                        errors += 1
-                        
-            # Verifies body-instructed tools (case sensitive to match exact tool names)
-            tools = re.findall(r'use (?:the )?([A-Z][a-zA-Z/]+) tool', clean_content)
-            for t in tools:
-                if t not in allowed_tools:
-                    print(f"ERROR: Body-instructed tool '{t}' not in allowed-tools of {skill_dir.name}.")
-                    errors += 1
+        if USER_DIRECTED_RE.search(line):
+            continue
+        is_table_row = line.startswith("|")
+        has_imperative = bool(IMPERATIVE_RE.search(line))
+        if is_table_row and not has_imperative:
+            continue
 
-    if errors > 0:
-        print(f"\nContract validation failed with {errors} errors and {warnings} warnings.")
-        sys.exit(1)
+        possessives = {m.group(1).lower() for m in POSSESSIVE_SKILL_RE.finditer(line)}
+        candidates: set[str] = set()
+        for m in SLASH_REF_RE.finditer(line):
+            target = m.group(1).lower()
+            if target in user_invoked and target != skill_name:
+                candidates.add(target)
+        for m in SKILL_REF_RE.finditer(line):
+            if m.group(2).lower() == "skill":
+                target = m.group(1).lower()
+                if target in user_invoked and target != skill_name and target not in possessives:
+                    candidates.add(target)
+
+        if candidates and has_imperative:
+            for target in sorted(candidates):
+                violations.append(target)
+    return violations
+
+
+def validate_contracts(root_dir: Path) -> tuple[list[str], list[str]]:
+    """Validate skill contracts under root_dir. Returns (errors, warnings)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    skill_entries = iter_skill_dirs(root_dir)
+    skill_packs: dict[str, str] = {}
+    user_invoked: set[str] = set()
+    parsed: list[tuple[str, Path, dict, str]] = []
+
+    for pack_name, skill_dir in skill_entries:
+        content = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        fm = parse_frontmatter(content)
+        skill_id = skill_dir.name
+        skill_packs[skill_id] = pack_name
+        if fm.get("disable-model-invocation") is True:
+            user_invoked.add(skill_id)
+        parsed.append((pack_name, skill_dir, fm, content))
+
+    valid_agents: set[str] = set()
+    registry_path = root_dir / "registry.min.json"
+    if registry_path.is_file():
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        for agent in registry.get("agents", []):
+            valid_agents.add(agent["name"])
+
+    for pack_name, skill_dir, fm, content in parsed:
+        raw_tools = fm.get("allowed-tools", "")
+        allowed_tools = (
+            {p.strip() for p in str(raw_tools).split(",") if p.strip()} if raw_tools else set()
+        )
+        clean_content = extract_clean_content(content)
+
+        # 1. Backticked repo paths
+        for p in re.findall(r"`([a-zA-Z0-9_\-\./]+/[a-zA-Z0-9_\-\.]+)`", clean_content):
+            if p.startswith("http") or "<" in p or ">" in p:
+                continue
+            if not (root_dir / p).exists() and not (skill_dir / p).exists():
+                errors.append(f"ERROR: Path `{p}` referenced in {skill_dir.name} does not exist.")
+
+        # 2. Referenced skills/agents + install-scope pack boundaries
+        for ref_name, ref_type in SKILL_REF_RE.findall(clean_content):
+            ref_lower = ref_name.lower()
+            if "-" not in ref_lower:
+                continue
+            if ref_type.lower() == "skill":
+                if ref_lower not in skill_packs:
+                    errors.append(
+                        f"ERROR: Dangling reference to skill '{ref_lower}' in {skill_dir.name}."
+                    )
+                else:
+                    target_pack = skill_packs[ref_lower]
+                    if pack_name == "core" and target_pack != "core":
+                        errors.append(
+                            f"ERROR: Core skill '{skill_dir.name}' has required reference to pack skill '{ref_lower}' ({target_pack})."
+                        )
+                    elif pack_name != "core" and target_pack != "core" and target_pack != pack_name:
+                        errors.append(
+                            f"ERROR: Pack skill '{skill_dir.name}' ({pack_name}) has required cross-pack reference to '{ref_lower}' ({target_pack})."
+                        )
+            elif ref_type.lower() == "agent":
+                if ref_lower not in valid_agents:
+                    errors.append(
+                        f"ERROR: Dangling reference to agent '{ref_lower}' in {skill_dir.name}."
+                    )
+
+        # 3. Non-nesting invariant
+        for target in find_nesting_violations(skill_dir.name, clean_content, user_invoked):
+            errors.append(
+                f"ERROR: Non-nesting violation in {skill_dir.name}: delegates to user-invoked skill '{target}'."
+            )
+
+        # 4. Named CLIs
+        for optional, cli in re.findall(r"(?i)(Optional)?\s*CLI:\s*([a-zA-Z0-9_-]+)", clean_content):
+            if not shutil.which(cli):
+                if optional:
+                    warnings.append(
+                        f"WARN: Optional CLI '{cli}' not found in environment ({skill_dir.name})."
+                    )
+                else:
+                    errors.append(
+                        f"ERROR: Required CLI '{cli}' not found in environment ({skill_dir.name})."
+                    )
+
+        # 5. Body-instructed tools
+        for t in re.findall(r"use (?:the )?([A-Z][a-zA-Z/]+) tool", clean_content):
+            if t not in allowed_tools:
+                errors.append(
+                    f"ERROR: Body-instructed tool '{t}' not in allowed-tools of {skill_dir.name}."
+                )
+
+    return errors, warnings
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if "--root" in args:
+        idx = args.index("--root")
+        root_dir = Path(args[idx + 1]).resolve()
     else:
-        print(f"\nContract validation passed! ({warnings} warnings)")
-        sys.exit(0)
+        root_dir = Path(__file__).resolve().parent.parent
 
-if __name__ == '__main__':
-    main()
+    if not (root_dir / "registry.min.json").exists():
+        print("registry.min.json not found")
+        return 1
+
+    errors, warnings = validate_contracts(root_dir)
+    for w in warnings:
+        print(w)
+    for e in errors:
+        print(e)
+
+    if errors:
+        print(f"\nContract validation failed with {len(errors)} errors and {len(warnings)} warnings.")
+        return 1
+    print(f"\nContract validation passed! ({len(warnings)} warnings)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -856,6 +856,18 @@ def load_baseline(root_dir, rel_path, ref):
     return res.stdout
 
 
+def load_skill_baseline(root_dir, skill_md, ref, skill_name):
+    """Load baseline SKILL.md at git ref, falling back to former skills/<id>/SKILL.md across pack moves."""
+    rel = skill_md.relative_to(root_dir)
+    try:
+        return load_baseline(root_dir, rel, ref)
+    except RuntimeError as first_err:
+        legacy_rel = Path("skills") / skill_name / "SKILL.md"
+        if legacy_rel != rel:
+            return load_baseline(root_dir, legacy_rel, ref)
+        raise first_err
+
+
 def load_tasks(root_dir, skill_name):
     eval_dir = root_dir / 'evals' / 'golden' / skill_name
     tasks = []
@@ -868,10 +880,25 @@ def load_tasks(root_dir, skill_name):
     return tasks
 
 
+def iter_skill_mds(root_dir):
+    """Yield SKILL.md paths across skills/ and packs/pack-*/skills/."""
+    seen = set()
+    candidates = []
+    if (root_dir / 'skills').is_dir():
+        candidates.extend(sorted((root_dir / 'skills').glob('*/SKILL.md')))
+    if (root_dir / 'packs').is_dir():
+        candidates.extend(sorted((root_dir / 'packs').glob('pack-*/skills/*/SKILL.md')))
+    for skill_md in candidates:
+        name = skill_md.parent.name
+        if name not in seen:
+            seen.add(name)
+            yield skill_md
+
+
 def coverage(root_dir):
     """Return (covered, missing) skill names, by presence of golden task files."""
     covered, missing = [], []
-    for skill_md in sorted((root_dir / 'skills').glob('*/SKILL.md')):
+    for skill_md in sorted(iter_skill_mds(root_dir), key=lambda p: p.parent.name):
         name = skill_md.parent.name
         has_tasks = any((root_dir / 'evals' / 'golden' / name).glob('*.yaml'))
         (covered if has_tasks else missing).append(name)
@@ -956,8 +983,13 @@ def format_turns(label, turns):
 
 def find_skill_dir(root_dir, skill_name):
     p = root_dir / 'skills' / skill_name
-    if p.exists():
+    if (p / 'SKILL.md').is_file():
         return p
+    packs_dir = root_dir / 'packs'
+    if packs_dir.is_dir():
+        for cand in sorted(packs_dir.glob(f'pack-*/skills/{skill_name}')):
+            if (cand / 'SKILL.md').is_file():
+                return cand
     return None
 
 
@@ -1017,7 +1049,7 @@ def main():
     old_content = None
     if not args.fast:
         try:
-            old_content = load_baseline(root_dir, skill_md.relative_to(root_dir), args.baseline)
+            old_content = load_skill_baseline(root_dir, skill_md, args.baseline, skill_name)
         except RuntimeError as e:
             print(f"UNVERIFIED: {e}. Nothing was evaluated.")
             sys.exit(exit_code("UNVERIFIED", args.strict))

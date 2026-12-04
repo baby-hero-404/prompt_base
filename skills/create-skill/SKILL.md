@@ -19,7 +19,7 @@ Create a new skill from a name (and optional description) with zero manual boile
    - First token in `$ARGUMENTS` = skill name (required). Skills live flat at `skills/<name>/`; there are no category folders.
    - Look for `--description "..."` (must contain "Use when" or "Triggers on"). If omitted, ask the user for a one-line trigger description before scaffolding — every tool decides when to load the skill from this description, so don't ship a `TODO` description.
    - Look for `--trigger-case "..."`: a prompt that should load the skill (added to `tests/skills/trigger_cases.json`). If omitted, ask for one; the script otherwise stops to prompt for it.
-   - Content not decided yet, or the skill needs research first? Use `/build-skill` instead; it ends by calling this scaffolder.
+   - Content not decided yet, or the skill needs research first? Stop and ask the user to run `/build-skill` directly instead of scaffolding a placeholder template.
 
 2. **Run the scaffolder**
    ```bash

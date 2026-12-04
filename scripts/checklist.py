@@ -112,13 +112,22 @@ def check_structure():
                                 issues.append(f"⚠️ SKILL.md exceeds 175 lines ({line_count} lines) in {skill_path}. Recommend moving details into a references/ subdirectory read on demand.")
 
     # Check for Orphans
-    if os.path.exists(skill_root):
-        for d in os.listdir(skill_root):
-            d_path = os.path.join(skill_root, d)
-            if os.path.isdir(d_path):
-                if os.path.exists(os.path.join(d_path, "SKILL.md")):
+    # Check for Orphans (core skills/ and packs/pack-*/skills/)
+    orphan_roots = [skill_root]
+    packs_root = f"{root_dir}/packs"
+    if os.path.isdir(packs_root):
+        for pack_name in sorted(os.listdir(packs_root)):
+            pack_skills = os.path.join(packs_root, pack_name, "skills")
+            if pack_name.startswith("pack-") and os.path.isdir(pack_skills):
+                orphan_roots.append(pack_skills)
+
+    for s_root in orphan_roots:
+        if os.path.exists(s_root):
+            for d in os.listdir(s_root):
+                d_path = os.path.join(s_root, d)
+                if os.path.isdir(d_path) and os.path.exists(os.path.join(d_path, "SKILL.md")):
                     if os.path.abspath(d_path) not in registered_paths:
-                         issues.append(f"⚠️ Orphaned skill found: {d_path}")
+                        issues.append(f"⚠️ Orphaned skill found: {d_path}")
 
     # 6. Orphaned Agents Check
     agents_dir = f"{root_dir}/agents"

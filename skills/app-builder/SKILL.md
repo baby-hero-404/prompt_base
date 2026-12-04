@@ -46,12 +46,14 @@ Quick-start scaffolding for new projects. **Read the matching template only!**
 
 ## 🔗 Related Skills
 
-| Skill | Role |
-|-------|------|
-| `openspec-authoring` | Plan and task graph |
-| `database-design` | Schema, migrations |
-| `api-patterns` | API shape, auth, errors |
-| `ux-ui-pro-max` | UI and design system |
+Core skills are always available; domain pack skills below are optional enhancements when installed (`PACKS=web,backend,mobile`):
+
+| Skill | Role | Availability |
+|-------|------|--------------|
+| `openspec-authoring` | Plan and task graph | Core (always installed) |
+| `database-design` | Schema, migrations | Optional (`pack-backend`; else use template schema) |
+| `api-patterns` | API shape, auth, errors | Optional (`pack-backend`; else use template handlers) |
+| `ux-ui-pro-max` | UI and design system | Optional (`pack-web`; else use template UI tokens) |
 
 ---
 

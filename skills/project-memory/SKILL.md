@@ -31,6 +31,7 @@ triggers:
 |-------|----------|-------|------------|----------------|
 | Profile | `docs/ai/PROFILE.md` | Identity, stack, repo map | `/init-memory` | Yes (markdown) |
 | Invariants | `docs/ai/DOMAIN.md` | Domain rules with source rule IDs + enforcement tags | `/init-memory` | Yes. Re-injected by `tools/memory_invariants.py` (Claude hook, or `--print` for any agent) |
+| Ubiquitous Language | `docs/ai/GLOSSARY.md` | Canonical terms, meanings, code symbols, anti-synonyms | `/init-memory`, `domain-modeling`, `/grill-with-docs` | Yes (markdown) |
 | Freshness | `docs/ai/manifest.json` | `autoRefreshTriggers` + `checksums` | `tools/memory_stale.py --update` | Yes (any agent runs the script) |
 | Decisions (why) | `docs/ai/adr/`, `docs/ai/archive/` | ADRs, session rollups | `PreCompact` hook from `<adr>` tags (Claude), or `/record-decision` (`tools/memory_adr.py`, any agent) | Source files yes; automatic capture is Claude-only, `/record-decision` works everywhere |
 | Derived index | `~/.agents/prompt_base_memory/<name>-<hash>/` | FTS/vector index of the above | hooks; recall auto-indexes new markdown; `make memory-rebuild` only to force a full reset | Yes (shared globally) |
@@ -96,13 +97,14 @@ All project memory lives in `docs/ai/`, separated from human-facing documentatio
 docs/ai/
 ├── PROFILE.md        # identity, architecture, stack, repo map
 ├── DOMAIN.md         # concepts, "## Invariant Rules", quirks
+├── GLOSSARY.md       # ubiquitous language: Term, Meaning, Code Symbols, Anti-Synonyms
 ├── manifest.json     # autoRefreshTriggers + checksums (staleness)
 ├── adr/              # decision records (hook- or hand-written)
 ├── archive/          # session rollups (hook-written)
 └── progress/         # optional TASK_STATUS.md / PHASE_PLAN.md
 ```
 
-Templates: the `init-memory` skill's `skills/init-memory/templates/` (`PROFILE.md`, `DOMAIN.md`, `manifest.json`, `skills/init-memory/templates/rules/README.md` for the rule ID + enforcement tag convention). `DOMAIN.md` Invariant Rules cite the project's own rule IDs, e.g. `1.2 [test] domain/ never imports Flutter`, capped at about 13 lines because they are re-injected into context.
+Templates: the `init-memory` skill's `skills/init-memory/templates/` (`PROFILE.md`, `DOMAIN.md`, `GLOSSARY.md`, `manifest.json`, `skills/init-memory/templates/rules/README.md` for the rule ID + enforcement tag convention). `DOMAIN.md` Invariant Rules cite the project's own rule IDs, e.g. `1.2 [test] domain/ never imports Flutter`, capped at about 13 lines because they are re-injected into context.
 
 The older `AI_PROJECT_CONTEXT.md` / `PROJECT_INDEX.md` / `CODING_PATTERNS.md` files are superseded by `PROFILE.md` + `DOMAIN.md`.
 

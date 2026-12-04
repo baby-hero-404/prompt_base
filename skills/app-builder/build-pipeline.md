@@ -1,16 +1,16 @@
 # Build Pipeline
 
-> The order App Builder works in. Skills carry the domain knowledge; subagents are optional helpers for isolation and parallel work, not personas.
+> The order App Builder works in. Core templates (`templates/`) make `/create` self-contained on a core-only install; optional domain pack skills enrich each phase when installed. Subagents are optional helpers for isolation and parallel work, not personas.
 
 ## Phases
 
 | Phase | Work | Load | Gate |
 |-------|------|------|------|
-| 0 | Clarify: type, core features, users, constraints | `brainstorm` if the idea is still open | 3+ answers, or defaults stated |
+| 0 | Clarify: type, core features, users, constraints | `brainstorm` if the idea is still open | Decision branches resolved, or defaults stated |
 | 1 | Plan: stack, structure, task graph | `openspec-authoring`, `tech-stack.md`, `scaffolding.md` | OpenSpec set exists in `docs/openspecs/<task>/` and the user agreed |
-| 2 | Data: schema, migrations, seed | `database-design` | Schema reviewed |
-| 3 | Server: routes, actions, validation, auth | `api-patterns`, the stack skill (`react-nextjs-best-practices`, `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`) | Handlers tested |
-| 4 | UI: pages, components, states | `react-nextjs-best-practices` / `mobile-design`, `ux-ui-pro-max` | Main flows render |
+| 2 | Data: schema, migrations, seed | Template schema (optional `database-design` when `pack-backend` is installed) | Schema reviewed |
+| 3 | Server: routes, actions, validation, auth | Template routes (optional `api-patterns` and stack skill when `pack-backend` / `pack-web` is installed) | Handlers tested |
+| 4 | UI: pages, components, states | Template UI (optional `react-nextjs-best-practices`, `mobile-design`, `ux-ui-pro-max` when packs are installed) | Main flows render |
 | 5 | Quality: tests, security, lint | `testing-patterns`, `vulnerability-scanner`, `lint-and-validate` | All pass |
 | 6 | Finish | `verification-before-completion`, `code-review` | Verified, diff reviewed |
 

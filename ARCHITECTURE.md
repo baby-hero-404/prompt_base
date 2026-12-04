@@ -7,7 +7,7 @@ Prompt Base is a global framework of **rules** and **skills** for Claude Code, A
 | Component | Count | Source | Purpose |
 |-----------|-------|--------|---------|
 | **Rules** | 1 file | `AGENTS.md` | Always-on behavior: request classification, safety, R1–R11 |
-| **Skills** | 52 | `skills/*/SKILL.md` | Knowledge and procedures; 11 of them run only when called by name |
+| **Skills** | 61 (46 core, 15 in 4 packs) | `skills/*/SKILL.md`, `packs/pack-*/skills/*/SKILL.md` | Knowledge and procedures; 16 core skills run only when called by name |
 | **Agents** | 0 | `agents/*.md` | Optional Claude Code subagents (persona agents archived) |
 | **Shared tools** | — | `tools/*.py` | Memory, trust list and verify gate, used by hooks and skills |
 
@@ -25,7 +25,7 @@ Prompt Base is a global framework of **rules** and **skills** for Claude Code, A
 
 - **Format**: [Agent Skills](https://agentskills.io) `SKILL.md` with `name` + `description` frontmatter; references and scripts beside it.
 - **Activation**: each tool keeps every skill's description in context and loads the body when the task matches (progressive disclosure). No registry lookup at run time.
-- **Run by name only** (former slash workflows): `brainstorm`, `build-skill`, `cleanup`, `create`, `create-skill`, `debug`, `deploy`, `enhance`, `init-context`, `init-memory`, `record-decision`. They carry `disable-model-invocation: true` (Claude Code) and `agents/openai.yaml` with `allow_implicit_invocation: false` (Codex); Antigravity has no such flag, so their descriptions say "Only on explicit request".
+- **Run by name only** (`disable-model-invocation: true`, `agents/openai.yaml` `allow_implicit_invocation: false`): `brainstorm`, `build-skill`, `cleanup`, `create`, `create-skill`, `debug`, `deploy`, `enhance`, `grill-me`, `grill-with-docs`, `handoff`, `init-context`, `init-memory`, `record-decision`, `retro`, `wait-what`. Non-Nesting Invariant (`skill_contract.py`): no skill may invoke or delegate to a `disable-model-invocation: true` skill.
 - **Run**: `/<name>` in Claude Code and Antigravity, `$<name>` or `/skills` in Codex.
 
 ### 3. Agents (optional)
@@ -40,7 +40,8 @@ Claude Code subagents in `agents/*.md`, installed to `~/.claude/agents/`. The re
 prompt_base/
 ├── AGENTS.md                 ← Rules, single source (rendered per tool on install)
 ├── CLAUDE.md                 ← "@AGENTS.md" so Claude Code loads the rules in this repo
-├── skills/<name>/SKILL.md    ← Skills (installed; /init-memory's docs/ai templates live in skills/init-memory/templates/)
+├── skills/<name>/SKILL.md    ← Core skills (installed by default; /init-memory's docs/ai templates live in skills/init-memory/templates/)
+├── packs/pack-<name>/        ← Optional domain packs (installed via PACKS=web,backend,mobile,specialty or PACKS=all)
 ├── agents/                   ← Optional Claude Code subagents (installed; empty now)
 ├── tools/                    ← Shared runtime → ~/.agents/tools/
 ├── settings.json             ← Claude Code hooks, merged into ~/.claude/settings.json
@@ -57,7 +58,7 @@ prompt_base/
 
 ## 📦 Install Model
 
-`make install` = `install-agents` + `install-gemini` + `install-claude` + `install-codex`.
+`make install` = `install-agents` + `install-gemini` + `install-claude` + `install-codex` (pass `PACKS=web,backend,mobile,specialty` or `PACKS=all` to include optional packs, `PACKS=none` to clear; omitting `PACKS` preserves the selection stored in `~/.agents/prompt_base/installed.json`).
 
 | | Claude Code | Antigravity | Codex CLI |
 |---|---|---|---|
@@ -67,64 +68,73 @@ prompt_base/
 | Hooks | `~/.claude/settings.json` (merged) | `~/.gemini/config/hooks.json` (merged) | — |
 
 1. **`install-agents`** copies `tools/*.py` to `~/.agents/tools/`, the shared home that also holds the memory index (`~/.agents/prompt_base_memory/`), trust list (`~/.agents/prompt_base_trusted.txt`), optional venv (`~/.agents/venv/`) and the install record.
-2. **`scripts/install.py <tool>`** (stdlib only):
+2. **`scripts/install.py <tool> [--packs ...]`** (stdlib only):
    - Renders the rules block first; broken markers or a corrupt record stop the install with nothing written.
-   - Removes the paths recorded for that tool in `~/.agents/prompt_base/installed.json`, then copies `skills/` (and `agents/` for Claude) and records what it wrote. Recorded entries outside that tool's skill/agent folders are ignored.
+   - Removes the paths recorded for that tool in `~/.agents/prompt_base/installed.json`, then copies core `skills/` plus selected `packs/pack-*/skills/` (and `agents/` for Claude) and records what it wrote alongside `"packs"`. Recorded entries outside that tool's skill/agent folders are ignored.
    - A destination that exists but is not recorded is skipped, never overwritten.
-   - `.md` files get repo paths rewritten to installed ones (`tools/` → `~/.agents/tools/`, `skills/` → that tool's skills folder).
-   - **First run without a record** (upgrade from the old whole-folder installer): removes only what that installer wrote: names under `skills/`, `archive/skills/`, `agents/`, `archive/agents/` in the old folders, our `global_workflows/*.md`, `~/.claude/commands` links into them, the `~/.<tool>/tools` link to `~/.agents/tools`, and the exact blanket-copied files (`ARCHITECTURE.md`, `registry.min.json`, `evals/`, `tests/`, `projects/_template/`, …). It never removes `~/.claude/projects` (transcripts) or untracked files.
+   - `.md` files get repo paths rewritten to installed ones (`tools/` → `~/.agents/tools/`, `skills/` and `packs/pack-*/skills/` → that tool's skills folder).
+   - **First run without a record** (upgrade from the old whole-folder installer): requires positive legacy Prompt Base evidence in the tool home and removes pre-existing skill directories only when their entire tree matches a known Prompt Base version (custom or modified trees stay untouched). It never removes `~/.claude/projects` (transcripts) or untracked files.
 3. **`scripts/install_settings.py` / `install_gemini_hooks.py`** merge hook entries into the user's settings, keeping the user's own entries.
 
 ---
 
-## 🧠 Skills (52)
+## 🧠 Skills (46 Core + 15 in Domain Packs = 61 Total)
 
-### Core
+### Core (`skills/`, installed by default)
 
-| Skill                | Description               |
-| -------------------- | ------------------------- |
-| `coding-standards`         | Coding standards          |
-| `plan-writing`       | Task breakdown            |
-| `architecture`       | System design             |
-| `explore-codebase`   | Learn from an unfamiliar codebase |
-| `project-memory`     | Persistent project memory and ADRs |
+| Skill | Description |
+|---|---|
+| `architecture` | System design and Ousterhout deep modules |
+| `coding-standards` | Coding standards |
+| `domain-modeling` | Ubiquitous Language alignment (`docs/ai/GLOSSARY.md`) |
+| `explore-codebase` | Learn from an unfamiliar codebase with primary-source citations |
+| `grilling` | Socratic decision-tree alignment primitive |
+| `plan-writing` | Task breakdown |
+| `pr` | Pull request synthesis (evidence, blast radius, reversibility) |
+| `project-memory` | Persistent project memory, `GLOSSARY.md`, and ADRs |
+| `writing-for-agents` | Token-efficient authoring for rules and skills |
 
-### Technology
+### Optional Domain Packs (`packs/pack-<name>/skills/`, installed via `PACKS=...`)
 
-| Category    | Skills                                                                              |
-| ----------- | ----------------------------------------------------------------------------------- |
-| **Web**     | `react-nextjs-best-practices` |
-| **Backend** | `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`, `api-patterns` |
-| **Mobile**  | `mobile-design`, `flutter-best-practices`, `flutter-flame-games`                    |
-| **Other**   | `database-design`, `game-development`, `ux-ui-pro-max`, `jupyter-notebooks`, `app-builder`, `pdf-report-writing` |
+| Pack | Skills |
+|---|---|
+| `pack-web` (4) | `react-nextjs-best-practices`, `ux-ui-pro-max`, `webapp-testing`, `webapp-audit` |
+| `pack-backend` (5) | `nodejs-best-practices`, `python-best-practices`, `golang-best-practices`, `api-patterns`, `database-design` |
+| `pack-mobile` (3) | `mobile-design`, `flutter-best-practices`, `flutter-flame-games` |
+| `pack-specialty` (3) | `game-development`, `jupyter-notebooks`, `pdf-report-writing` |
 
-### Process
+### Process & Orchestration (`skills/`, installed by default)
 
-| Category    | Skills                                                                              |
-| ----------- | ----------------------------------------------------------------------------------- |
-| **Testing** | `testing-patterns`, `tdd-workflow`, `webapp-testing`, `webapp-audit`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
-| **Security**| `vulnerability-scanner`                           |
-| **Ops**     | `deployment-procedures`    |
-| **Meta & Dev**| `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `makefile-standards`, `antigravity-ops` |
-| **Cleanup**   | `codebase-cleanup` (repo-wide sweep), `code-cleanup`, `code-simplifier`, `dead-code-removal`, `code-review` (final diff), `architecture-audit`, `test-hygiene` |
+| Category | Skills |
+|---|---|
+| **Testing** | `testing-patterns`, `tdd-workflow`, `lint-and-validate`, `verification-before-completion`, `rule-enforcement` |
+| **Security** | `vulnerability-scanner` |
+| **Ops** | `deployment-procedures` |
+| **Meta & Dev** | `app-builder`, `openspec-authoring`, `subagent-driven-development`, `receiving-code-review`, `code-graph-analysis`, `makefile-standards`, `antigravity-ops` |
+| **Cleanup** | `codebase-cleanup` (repo-wide sweep), `code-cleanup`, `code-simplifier`, `dead-code-removal`, `code-review` (two-axis parallel diff review), `architecture-audit`, `test-hygiene` |
 
 ---
 
-### Run by name
+### Run by name (16)
 
 | Command | Purpose |
-| ------- | ------- |
+|---|---|
 | `/brainstorm` | Explore options before building |
-| `/create` | New application via `app-builder` |
-| `/enhance` | Improve existing code |
-| `/debug` | Systematic investigation |
-| `/deploy` | Production deployment with pre-flight checks |
+| `/build-skill` | Research, discovery, then new or upgraded skill |
 | `/cleanup` | Post-task cleanup or repository sweep |
-| `/init-context` | Read-only project survey |
-| `/init-memory` | Opt-in persistent project memory |
-| `/record-decision` | Record an ADR from any agent |
+| `/create` | New application via `app-builder` (core-only safe) |
 | `/create-skill` | Scaffold a new skill |
-| `/build-skill` | Research → discovery → new or upgraded skill |
+| `/debug` | 6-stage gated root-cause investigation |
+| `/deploy` | Production deployment with pre-flight checks |
+| `/enhance` | Improve existing code with tracer-bullet increments |
+| `/grill-me` | Decision-tree alignment interview before acting |
+| `/grill-with-docs` | Engineering alignment updating `GLOSSARY.md`, `DOMAIN.md`, and ADRs |
+| `/handoff` | Compact session resume packet |
+| `/init-context` | Read-only project survey |
+| `/init-memory` | Opt-in persistent project memory (`docs/ai/`, including `GLOSSARY.md`) |
+| `/record-decision` | Record an ADR from any agent |
+| `/retro` | Post-session operational audit ranked by severity |
+| `/wait-what` | Plain-language context recovery grounded in `GLOSSARY.md` |
 
 ---
 
@@ -141,7 +151,7 @@ Project-specific rules live in the project repo (`AGENTS.md`, `CLAUDE.md`, `.cla
 
 ## 🧠 Project Memory (shared by all agents)
 
-**Opt-in per project:** nothing is created and no memory hook acts until the user runs `/init-memory` in that project (creates `docs/ai/` and adds it to the user-local trust list). `/init-context` is read-only. Source of truth is agent-neutral markdown in the project repo: `docs/ai/{PROFILE.md, DOMAIN.md, manifest.json, adr/, archive/}`. Hooks and databases are per-agent accelerators, rebuildable from that markdown. Model and layer table: `skills/project-memory/SKILL.md`.
+**Opt-in per project:** nothing is created and no memory hook acts until the user runs `/init-memory` in that project (creates `docs/ai/` and adds it to the user-local trust list). `/init-context` is read-only. Source of truth is agent-neutral markdown in the project repo: `docs/ai/{PROFILE.md, DOMAIN.md, GLOSSARY.md, manifest.json, adr/, archive/}`. Hooks and databases are per-agent accelerators, rebuildable from that markdown. Model and layer table: `skills/project-memory/SKILL.md`.
 
 | Tool | Role |
 |------|------|
@@ -216,8 +226,10 @@ See the [Skills Guide](docs/skills-guide.md).
 | File | Depends On | Why? |
 | ---- | ---------- | ---- |
 | `AGENTS.md` | `scripts/render_rules.py`, `CLAUDE.md`, `tests/install/test_render_rules.py` | Single rules source; the Layout block keeps its markers and one column per tool. |
-| `scripts/install.py` | `scripts/render_rules.py` (`SKILLS_DIRS`, `rewrite_paths`), `Makefile` install targets, `README.md` (What install writes), `tests/install/test_install.py` | Install paths are documented in several places; change them together. |
-| `registry.min.json` | `skills/*/SKILL.md` frontmatter (`make registry`) | Build artifact for lint, trigger test, contract and usage report; not installed. |
+| `scripts/install.py` | `scripts/render_rules.py` (`SKILLS_DIRS`, `rewrite_paths`), `Makefile` (`PACKS` targets), `README.md`, `tests/install/test_install.py` | Install paths, persistent `"packs"` selection, and complete-tree legacy ownership must stay in sync. |
+| `registry.min.json` | `skills/*/SKILL.md` and `packs/pack-*/skills/*/SKILL.md` frontmatter (`make registry`) | Build artifact for lint, trigger test, contract, golden eval coverage, and usage report; not installed. |
+| `scripts/skill_contract.py` | `AGENTS.md` (Non-Nesting Invariant), `packs/*/pack.json`, `tests/skills/test_skill_contract_non_nesting.py` | Enforces non-nesting (including inline-backticked commands) and pack install-scope boundaries. |
+| `skills/init-memory/templates/GLOSSARY.md` | `skills/init-memory/SKILL.md`, `skills/project-memory/SKILL.md`, `skills/domain-modeling/SKILL.md`, `skills/grill-with-docs/SKILL.md`, `skills/wait-what/SKILL.md` | Shared Ubiquitous Language specification across memory and alignment skills. |
 | `README.md` | `ARCHITECTURE.md` | General overview and setup. |
 | `settings.json` (Stop hook) | `tools/verify_gate.py`, `tools/pb_trust.py`, `scripts/install_settings.py`, `scripts/install_gemini_hooks.py`, `scripts/legacy_hooks.py`, `tools/tests/test_verify_gate.py` | Hook command path and merge behavior must stay in sync. |
 | `settings.json` (UserPromptSubmit) | `tools/memory_invariants.py`, `tools/memory_recall.py`, `tools/pb_trust.py` | Two hooks share the event; keep paths in sync. |

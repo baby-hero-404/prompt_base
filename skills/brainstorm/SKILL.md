@@ -2,6 +2,7 @@
 name: brainstorm
 description: "Use when the user runs /brainstorm to explore several options for a project or feature before building anything. Only on explicit request."
 disable-model-invocation: true
+reviewed: 2026-12-04
 ---
 
 # /brainstorm - Structured Idea Exploration
@@ -12,7 +13,9 @@ $ARGUMENTS
 
 ## Purpose
 
-This command activates BRAINSTORM mode for structured idea exploration. Use when you need to explore options before committing to an implementation.
+This command activates BRAINSTORM mode for structured idea exploration when multiple directions are open.
+
+**Boundary:** `/brainstorm` generates and compares competing options (3+ approaches with trade-offs). Once a direction is chosen and needs decision-tree stress-testing before building, run the `grilling` discipline (or the user can run `/grill-me` / `/grill-with-docs`).
 
 ---
 

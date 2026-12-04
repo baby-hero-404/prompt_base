@@ -2,6 +2,7 @@
 name: tdd-workflow
 description: "Use when implementing any feature or bugfix, before writing implementation code. Triggers on tdd, test driven."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-04
 ---
 
 # Test-Driven Development (TDD)
@@ -94,9 +95,9 @@ Vague name, tests mock not code
 </Bad>
 
 **Requirements:**
-- One behavior per test
-- Clear name describing behavior
-- Real code (no mocks unless unavoidable)
+- One behavior per test, progressing in thin vertical tracer-bullet increments (test one end-to-end behavior slice, make it pass, refactor, then add the next slice—never write a batch of horizontal tests upfront before any code passes)
+- Clear name describing observable behavior, never implementation details or mock call counts
+- Real collaborators at natural seam boundaries (avoid mocking internal helpers, databases, or filesystems when an in-memory or temporary real fixture is fast and deterministic)
 
 ### Verify RED — Watch It Fail
 

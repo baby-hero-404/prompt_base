@@ -81,12 +81,12 @@ python3 --version || python --version
 1. **Brief Inference** - Read the room (Section 0), set dials (Section 1)
 2. **Generate Design System** (REQUIRED):
 ```bash
-python3 skills/ux-ui-pro-max/scripts/search.py "<product_type> <industry> <keywords>" --design-system [-p "Project Name"]
+python3 packs/pack-web/skills/ux-ui-pro-max/scripts/search.py "<product_type> <industry> <keywords>" --design-system [-p "Project Name"]
 ```
 3. **Supplement with detailed searches** as needed (see [extended-reference.md](extended-reference.md))
 4. **Get stack guidelines** (default: html-tailwind):
 ```bash
-python3 skills/ux-ui-pro-max/scripts/search.py "<keyword>" --stack html-tailwind
+python3 packs/pack-web/skills/ux-ui-pro-max/scripts/search.py "<keyword>" --stack html-tailwind
 ```
 5. **Apply Anti-AI defaults** (Section 4) and **run Pre-Flight Checklist** (Section 8) before delivery
 

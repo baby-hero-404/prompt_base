@@ -61,7 +61,7 @@ def build_registry(framework_dir=".", force_prefix=None):
                     "path": f"{rel_prefix}agents/{f}"
                 })
 
-    # Skills (located directly under skills/)
+    # Skills (located directly under skills/ or packs/pack-*/skills/)
     skills_path = os.path.join(abs_framework_root, "skills")
     if os.path.exists(skills_path):
         for d in sorted(os.listdir(skills_path)):
@@ -73,8 +73,30 @@ def build_registry(framework_dir=".", force_prefix=None):
                     "id": d,
                     "name": meta.get('name', d),
                     "description": meta.get('description', ''),
+                    "pack": "core",
                     "path": f"{rel_prefix}skills/{d}"
                 })
+
+    packs_path = os.path.join(abs_framework_root, "packs")
+    if os.path.isdir(packs_path):
+        for pack_name in sorted(os.listdir(packs_path)):
+            pack_dir = os.path.join(packs_path, pack_name)
+            pack_skills = os.path.join(pack_dir, "skills")
+            if not (os.path.isdir(pack_dir) and pack_name.startswith("pack-") and os.path.isdir(pack_skills)):
+                continue
+            pack_id = pack_name[len("pack-"):]
+            for d in sorted(os.listdir(pack_skills)):
+                skill_dir = os.path.join(pack_skills, d)
+                skill_md = os.path.join(skill_dir, "SKILL.md")
+                if os.path.isdir(skill_dir) and os.path.exists(skill_md):
+                    meta = get_frontmatter(skill_md)
+                    registry["skills"].append({
+                        "id": d,
+                        "name": meta.get('name', d),
+                        "description": meta.get('description', ''),
+                        "pack": pack_id,
+                        "path": f"{rel_prefix}packs/{pack_name}/skills/{d}"
+                    })
 
     # Write registry to the framework_dir
     registry_file = os.path.join(abs_framework_root, "registry.min.json")

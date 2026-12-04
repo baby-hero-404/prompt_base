@@ -32,19 +32,19 @@ new-skill:
 # Run skill gates
 skill-check:
 	@if [ -z "$(SKILL)" ]; then \
-		echo "Running Tier 1 (Lint) for all skills..."; \
-		python3 scripts/skill_lint.py; \
-		echo "Running Tier 2 (Trigger Test)..."; \
-		python3 scripts/trigger_test.py; \
-		echo "Running Tier 0 (Contract)..."; \
+		echo "Running Tier 1 (Lint) for all skills..." && \
+		python3 scripts/skill_lint.py && \
+		echo "Running Tier 2 (Trigger Test)..." && \
+		python3 scripts/trigger_test.py && \
+		echo "Running Tier 0 (Contract)..." && \
 		python3 scripts/skill_contract.py; \
 	else \
-		echo "Running Tier 1 (Lint) for $(SKILL)..."; \
-		python3 scripts/skill_lint.py; \
-		echo "Running Tier 2 (Trigger Test)..."; \
-		python3 scripts/trigger_test.py; \
-		echo "Running Tier 0 (Contract)..."; \
-		python3 scripts/skill_contract.py; \
+		echo "Running Tier 1 (Lint) for $(SKILL)..." && \
+		python3 scripts/skill_lint.py && \
+		echo "Running Tier 2 (Trigger Test)..." && \
+		python3 scripts/trigger_test.py && \
+		echo "Running Tier 0 (Contract)..." && \
+		python3 scripts/skill_contract.py && \
 		echo "Please run make skill-eval SKILL=$(SKILL) if eval: required."; \
 	fi
 
@@ -103,25 +103,29 @@ install-agents:
 	@echo "Shared ~/.agents runtime complete."
 
 # Each install renders AGENTS.md into the tool's rules file (inside prompt-base markers) and
-# copies skills (and agents for Claude). Only paths recorded in ~/.agents/prompt_base/installed.json
-# are replaced or removed; the user's own skills, agents and rules are left alone (scripts/install.py).
+# copies core skills (plus optional domain packs via PACKS=web,backend,mobile,specialty or PACKS=all;
+# omitting PACKS preserves the selection recorded in ~/.agents/prompt_base/installed.json).
+# Only paths recorded in ~/.agents/prompt_base/installed.json are replaced or removed; the user's
+# own skills, agents and rules are left alone (scripts/install.py).
 # Optional personal layer: ~/.agents/personal.md (template: docs/personal-template.md).
+PACKS ?=
+PACKS_FLAG := $(if $(strip $(PACKS)),--packs $(PACKS),)
 
 # Antigravity: rules ~/.gemini/GEMINI.md, skills ~/.gemini/config/skills.
 # Hooks are merged into ~/.gemini/config/hooks.json without dropping the user's own entries.
 install-gemini: install-agents
-	@python3 scripts/install.py gemini
+	@python3 scripts/install.py gemini $(PACKS_FLAG)
 	@python3 scripts/install_gemini_hooks.py --source hooks.gemini.json --dest ~/.gemini/config/hooks.json
 
 # Claude Code: rules ~/.claude/CLAUDE.md, skills ~/.claude/skills, agents ~/.claude/agents.
 # Hook entries are merged into the user's ~/.claude/settings.json, never replacing it.
 install-claude: install-agents
-	@python3 scripts/install.py claude
+	@python3 scripts/install.py claude $(PACKS_FLAG)
 	@python3 scripts/install_settings.py --source settings.json --dest ~/.claude/settings.json
 
 # Codex CLI: rules ~/.codex/AGENTS.md, skills ~/.agents/skills (run with $name or /skills).
 install-codex: install-agents
-	@python3 scripts/install.py codex
+	@python3 scripts/install.py codex $(PACKS_FLAG)
 
 # Install for all supported assistants
 install: install-agents install-gemini install-claude install-codex

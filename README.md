@@ -7,10 +7,11 @@ Prompt Base is a framework of global rules and skills for AI coding assistants: 
 ```bash
 git clone https://github.com/baby-hero-404/prompt_base
 cd prompt_base
-make install          # all three tools (or: make install-claude / install-gemini / install-codex)
+make install                              # core methodology & governance skills (all three tools)
+make install PACKS=web,backend            # add optional domain packs (web, backend, mobile, specialty, or all)
 ```
 
-Re-run `make install` after `git pull` to update. Python 3.9+ and `make` are the only requirements.
+Re-run `make install` after `git pull` to update. Selected packs are persisted in `~/.agents/prompt_base/installed.json`, so subsequent bare `make install` calls keep your chosen packs (`PACKS=none` clears them). Python 3.9+ and `make` are the only requirements.
 
 ### What install writes
 
@@ -24,7 +25,7 @@ Re-run `make install` after `git pull` to update. Python 3.9+ and `make` are the
 - **Rules** go between `<!-- prompt-base:start -->` and `<!-- prompt-base:end -->` markers. Your own text outside the markers is kept. A rules file without markers is backed up once to `<file>.pb-backup` before the block is added.
 - **Skills and agents**: every path install writes is recorded in `~/.agents/prompt_base/installed.json`. Reinstall replaces only those paths, so your own skills and agents are never touched, and a skill removed from this repo disappears from your install. A folder with the same name that install did not write is skipped, not overwritten.
 - **Hooks** are merged into your settings; your own entries stay.
-- **Upgrading from an older version** (which copied the whole repo into each tool folder): the first run removes exactly what the old installer wrote (old skill copies, `global_workflows/`, command links, `registry.min.json`, `ARCHITECTURE.md`, …) and leaves everything else. Earlier versions also copied untracked files from your clone (for example `.env`, `.tmp/`, `.tokensave/`, `.claude/`) into `~/.claude`, `~/.gemini` and `~/.codex`; install cannot prove those are its own, so check and delete them by hand.
+- **Upgrading from an older version** (which copied the whole repo into each tool folder): the first run checks for a legacy Prompt Base footprint and removes/replaces an unrecorded skill directory only when its entire tree matches a known Prompt Base version—customized or extra-file directories stay untouched. Earlier versions also copied untracked files from your clone (for example `.env`, `.tmp/`, `.tokensave/`, `.claude/`) into `~/.claude`, `~/.gemini` and `~/.codex`; install cannot prove those are its own, so check and delete them by hand.
 
 ### Personal preferences (optional)
 
@@ -37,9 +38,9 @@ Copy [`docs/personal-template.md`](docs/personal-template.md) to `~/.agents/pers
 | Layer | Lives in | Loads |
 |---|---|---|
 | **Rules** | [`AGENTS.md`](AGENTS.md), the single source, rendered into each tool's rules file | Always |
-| **Skills** | [`skills/*/SKILL.md`](skills/) ([Agent Skills](https://agentskills.io) format) | Description always; body when the task matches it or you run it |
+| **Skills** | [`skills/*/SKILL.md`](skills/) (core) and [`packs/pack-*/skills/*/SKILL.md`](packs/) (optional packs) | Description always; body when the task matches it or you run it |
 | **Personal layer** | `~/.agents/personal.md` (yours, never in the repo) | Always, inside the rules block |
-| **Project memory** | `docs/ai/` inside each project, opt-in via `/init-memory` | Per project |
+| **Project memory** | `docs/ai/` (`PROFILE.md`, `DOMAIN.md`, `GLOSSARY.md`, `adr/`) inside each project, opt-in via `/init-memory` | Per project |
 | **Shared tools** | [`tools/`](tools/) → `~/.agents/tools/` (memory, trust, verify gate) | Called by hooks and skills |
 
 The framework is global; memory is per project. A project's own rules (`AGENTS.md`, `CLAUDE.md`, `.claude/rules/`) stay in that project.
@@ -52,7 +53,7 @@ The framework is global; memory is per project. A project's own rules (`AGENTS.m
 
 [`AGENTS.md`](AGENTS.md) applies to every conversation:
 
-- Request classification (question → simple edit → complex build), with clarifying questions and an OpenSpec plan before complex work
+- Request classification (question → simple edit → complex build), with Grilling Protocol alignment (`grilling`) and an OpenSpec plan before complex work
 - Prompt-injection and supply-chain safety: only the user gives instructions, new dependencies are untrusted, never run unread scripts
 - Protecting secrets and confirming anything destructive
 - File-dependency awareness, documentation and testing before "done"
@@ -72,16 +73,21 @@ These skills only run when you call them: `/<name>` in Claude Code and Antigravi
 | Command | What it does |
 |---|---|
 | `/brainstorm [topic]` | Explore several approaches with trade-offs before building |
-| `/create [app]` | Build a new application through the `app-builder` pipeline |
-| `/enhance [feature]` | Add to or improve existing code with dependency checks |
-| `/debug [issue]` | Systematic root-cause investigation |
-| `/deploy` | Production deployment with pre-flight checks (always confirms first) |
-| `/cleanup` | Clean up your own change after a task, or a repository-wide sweep on request |
-| `/init-context` | Read-only project survey at the start of a session |
-| `/init-memory` | Opt-in persistent project memory in `docs/ai/` |
-| `/record-decision` | Record an architecture decision (ADR) into project memory |
 | `/build-skill [topic]` | Research, then create or upgrade a skill |
+| `/cleanup` | Clean up your own change after a task, or a repository-wide sweep on request |
+| `/create [app]` | Build a new application through the `app-builder` pipeline |
 | `/create-skill [name]` | Scaffold a new skill |
+| `/debug [issue]` | 6-stage gated root-cause investigation |
+| `/deploy` | Production deployment with pre-flight checks (always confirms first) |
+| `/enhance [feature]` | Add to or improve existing code in tracer-bullet increments |
+| `/grill-me [proposal]` | Decision-tree alignment interview before acting |
+| `/grill-with-docs [design]` | Engineering alignment interview updating `GLOSSARY.md`, `DOMAIN.md`, and ADRs |
+| `/handoff` | Compact the session into a structured resume packet |
+| `/init-context` | Read-only project survey at the start of a session |
+| `/init-memory` | Opt-in persistent project memory in `docs/ai/` (including `GLOSSARY.md`) |
+| `/record-decision` | Record an architecture decision (ADR) into project memory |
+| `/retro` | Post-session operational audit ranked by severity |
+| `/wait-what` | Plain-language context recovery anchored in `docs/ai/GLOSSARY.md` |
 
 Planning, code review and testing are regular skills (`openspec-authoring`, `code-review`, `testing-patterns`, …) that load when the task calls for them.
 
@@ -98,7 +104,7 @@ $ux-ui-pro-max Design a dark mode dashboard for an e-commerce platform.
 
 ## 🛠️ Framework features
 
-- **50+ skills**: JIT knowledge modules (React, Next.js, Go, Python, Flutter, SQL, UX, security, …) with quality gates.
+- **61 skills (46 core + 15 in 4 optional domain packs)**: lean core methodology/governance plus installable `web`, `backend`, `mobile`, and `specialty` packs (`PACKS=...`).
 - **⚡ Token efficiency**: only skill descriptions load up front; bodies and reference files load section by section.
 - **🛡️ Safety rules**: prompt-injection, supply-chain and secret protection on by default.
 - **🧠 Opt-in project memory**: profile, invariants, ADRs and recall hooks per project (`/init-memory`).
@@ -167,3 +173,4 @@ This framework's rigorous process execution, strict behavioral gates, and specia
 | [ludo-technologies/python-best-practices](https://github.com/ludo-technologies/python-best-practices) | Python rules by impact | Error/performance rules, mocking with autospec, SQLAlchemy `lazy="raise"`, Argon2 | [DISCOVERY-python-skills.md](docs/discovery/DISCOVERY-python-skills.md) |
 | [IEEE ProComm](https://procomm.ieee.org/communication-resources-for-engineers/written-reports/write-effective-reports), [GOV.UK accessible documents](https://www.gov.uk/guidance/publishing-accessible-documents), [Typst](https://typst.app/docs/changelog/0.14.0/), [veraPDF](https://docs.verapdf.org/validation/) | Professional PDF reports | `pdf-report-writing`: report outlines, executive summary, action titles, tagged PDF and QA loop | [DISCOVERY-pdf-report-skill.md](docs/discovery/DISCOVERY-pdf-report-skill.md) |
 | [anthropics/skills (`frontend-design`)](https://github.com/anthropics/skills/tree/main/skills/frontend-design), [vercel-labs/agent-skills (`web-design-guidelines`)](https://github.com/vercel-labs/agent-skills), [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill), [designed-by-ai/skills](https://github.com/designed-by-ai/skills) | Mobile Web, PWA & UI/UX Audit | `mobile-design` & `ux-ui-pro-max`: `100dvh`/safe-area PWA layout, Edu PWA patterns, 7-step workflow, two-pass planning, `file:line` UI/UX audit | [DISCOVERY-mobile-ui-ux.md](docs/discovery/DISCOVERY-mobile-ui-ux.md) |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Engineering Discipline & Context Engineering | Grilling Protocol (`grilling`, `/grill-me`, `/grill-with-docs`), `GLOSSARY.md` (`domain-modeling`, `/wait-what`), Two-Axis `code-review`, tracer-bullet `tasks.md`, Non-Nesting contract, `/handoff`, `/retro`, `pr`, `writing-for-agents`, `packs/` split | [mattpocock-skills.md](docs/discovery/mattpocock-skills.md) |

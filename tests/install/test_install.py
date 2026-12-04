@@ -57,6 +57,8 @@ class InstallTestCase(unittest.TestCase):
         write(self.repo / "archive/workflows/plan.md")
         write(self.repo / "skills/init-memory/SKILL.md", "Convention: `skills/init-memory/templates/rules/README.md`.\n")
         write(self.repo / "skills/init-memory/templates/PROFILE.md")
+        write(self.repo / "packs/pack-web/skills/web-ui/SKILL.md", "---\nname: web-ui\n---\nUI\n")
+        write(self.repo / "packs/pack-backend/skills/python-best-practices/SKILL.md", "---\nname: python-best-practices\n---\nPy\n")
         write(self.repo / "evals/golden/alpha/task.json")
         write(self.repo / "tests/test_x.py")
         self.home.mkdir()
@@ -64,8 +66,8 @@ class InstallTestCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_install(self, tool: str) -> dict:
-        return install.install(tool, self.home, self.repo)
+    def run_install(self, tool: str, packs=None) -> dict:
+        return install.install(tool, self.home, self.repo, packs=packs)
 
 
 class OwnershipTest(InstallTestCase):
@@ -134,13 +136,14 @@ class RefusalTest(InstallTestCase):
     def test_cli_usage_error(self):
         self.assertEqual(install.main(["cursor"]), 2)
         self.assertEqual(install.main([]), 2)
+        self.assertEqual(install.main(["claude", "--packs", "nonexistent"]), 2)
 
 
 class LegacyTest(InstallTestCase):
-    def test_first_run_removes_only_what_the_old_installer_wrote(self):
+    def test_first_run_removes_only_complete_known_legacy_trees(self):
         claude = self.home / ".claude"
-        write(claude / "skills/alpha/stale.md")  # old copy of a shipped skill
-        write(claude / "skills/old/SKILL.md")  # archived skill
+        write(claude / "skills/alpha/SKILL.md", "---\nname: alpha\n---\nRun `python3 ~/.claude/skills/alpha/run.py`.\n")
+        write(claude / "skills/old/SKILL.md")  # complete match to archive/skills/old
         write(claude / "agents/persona.md")
         write(claude / "global_workflows/plan.md")
         own_workflow = write(claude / "global_workflows/my-flow.md")
@@ -157,7 +160,6 @@ class LegacyTest(InstallTestCase):
 
         self.run_install("claude")
 
-        self.assertFalse((claude / "skills/alpha/stale.md").exists())
         self.assertTrue((claude / "skills/alpha/SKILL.md").is_file())
         for gone in ("skills/old", "agents/persona.md", "global_workflows/plan.md", "commands/plan.md", "tools",
                      "ARCHITECTURE.md", "registry.min.json", "evals", "tests", "projects/_template"):
@@ -166,7 +168,7 @@ class LegacyTest(InstallTestCase):
             self.assertTrue(kept.exists(), kept)
 
     def test_codex_moves_from_codex_skills_to_agents_skills(self):
-        write(self.home / ".codex/skills/alpha/SKILL.md")
+        write(self.home / ".codex/skills/alpha/SKILL.md", "---\nname: alpha\n---\nRun `python3 skills/alpha/run.py`.\n")
         own = write(self.home / ".codex/skills/mine/SKILL.md")
         write(self.repo / "settings.json", '{"hooks": {}}\n')
         write(self.home / ".codex/settings.json", '{"hooks": {}}\n')
@@ -178,6 +180,97 @@ class LegacyTest(InstallTestCase):
         self.assertIn("python3 ~/.agents/skills/alpha/run.py", installed)
         self.assertFalse((self.home / ".agents/skills/helper.md").exists())  # no agents for Codex
         self.assertIn(render_rules.START, (self.home / ".codex/AGENTS.md").read_text())
+
+    def test_first_run_without_legacy_footprint_preserves_same_name_user_skill(self):
+        user_skill = write(self.home / ".claude/skills/python-best-practices/SKILL.md", "my personal python guide\n")
+        res_core = self.run_install("claude")
+        self.assertEqual(user_skill.read_text(), "my personal python guide\n")
+        self.assertEqual(res_core["packs"], [])
+        res_pack = self.run_install("claude", packs="backend")
+        self.assertEqual(user_skill.read_text(), "my personal python guide\n")
+        self.assertIn(".claude/skills/python-best-practices", res_pack["skipped"])
+        record = json.loads((self.home / install.RECORD).read_text())
+        self.assertNotIn(".claude/skills/python-best-practices", record["tools"]["claude"])
+
+    def test_legacy_footprint_preserves_modified_or_extra_entries_and_replaces_complete_trees(self):
+        claude = self.home / ".claude"
+        write(claude / "ARCHITECTURE.md", "legacy marker\n")
+        write(self.repo / "packs/pack-web/skills/web-ui/helper.py", "print('upstream')\n")
+        # 1) user-authored same-name skill; 2) matching SKILL.md + extra helper; 3) modified helper
+        user_py = write(claude / "skills/python-best-practices/SKILL.md", "custom python rules\n")
+        beta_skill = write(claude / "skills/beta/SKILL.md", "---\nname: beta\n---\n")
+        beta_extra = write(claude / "skills/beta/helper.py", "user extra\n")
+        web_skill = write(claude / "skills/web-ui/SKILL.md", "---\nname: web-ui\n---\nUI\n")
+        web_mod = write(claude / "skills/web-ui/helper.py", "user modified\n")
+
+        snap = lambda: {
+            "py": user_py.read_text(),
+            "beta_md": beta_skill.read_text(),
+            "beta_ex": beta_extra.read_text(),
+            "web_md": web_skill.read_text(),
+            "web_mod": web_mod.read_text(),
+        }
+        before = snap()
+
+        # Core-only first run: none of the three modified/extra trees may be deleted
+        res1 = self.run_install("claude")
+        self.assertEqual(snap(), before)
+        self.assertIn(".claude/skills/beta", res1["skipped"])
+
+        # Selected-pack install + reinstall: still preserved, skipped, and absent from ownership record
+        res2 = self.run_install("claude", packs="web,backend")
+        self.assertEqual(snap(), before)
+        self.assertIn(".claude/skills/python-best-practices", res2["skipped"])
+        self.assertIn(".claude/skills/web-ui", res2["skipped"])
+        self.run_install("claude", packs="none")
+        self.assertEqual(snap(), before)
+        rec = json.loads((self.home / install.RECORD).read_text())
+        for skipped_rel in (".claude/skills/beta", ".claude/skills/python-best-practices", ".claude/skills/web-ui"):
+            self.assertNotIn(skipped_rel, rec["tools"]["claude"])
+
+        # Positive case: a complete known legacy pack tree is removed on core-only or replaced/recorded when selected
+        with tempfile.TemporaryDirectory() as tmp2:
+            h2 = Path(tmp2)
+            write(h2 / ".claude/ARCHITECTURE.md", "legacy marker\n")
+            write(h2 / ".claude/skills/web-ui/SKILL.md", "---\nname: web-ui\n---\nUI\n")
+            write(h2 / ".claude/skills/web-ui/helper.py", "print('upstream')\n")
+            install.install("claude", h2, self.repo, packs="web")
+            rec2 = json.loads((h2 / install.RECORD).read_text())
+            self.assertIn(".claude/skills/web-ui", rec2["tools"]["claude"])
+
+            h3 = Path(tmp2) / "h3"
+            write(h3 / ".claude/ARCHITECTURE.md", "legacy marker\n")
+            write(h3 / ".claude/skills/web-ui/SKILL.md", "---\nname: web-ui\n---\nUI\n")
+            write(h3 / ".claude/skills/web-ui/helper.py", "print('upstream')\n")
+            install.install("claude", h3, self.repo)  # core-only deselects complete legacy web-ui
+            self.assertFalse((h3 / ".claude/skills/web-ui").exists())
+
+
+class PackTest(InstallTestCase):
+    def test_pack_selection_persists_across_bare_reinstall_and_clears_on_none(self):
+        res1 = self.run_install("claude", packs="web")
+        self.assertEqual(res1["packs"], ["web"])
+        self.assertTrue((self.home / ".claude/skills/web-ui/SKILL.md").is_file())
+        self.assertFalse((self.home / ".claude/skills/python-best-practices").exists())
+
+        # Simulate /create-skill adding a core skill and running bare `make install` (packs=None)
+        write(self.repo / "skills/gamma/SKILL.md", "---\nname: gamma\n---\n")
+        res2 = self.run_install("claude")
+        self.assertEqual(res2["packs"], ["web"])
+        self.assertTrue((self.home / ".claude/skills/web-ui/SKILL.md").is_file())
+        self.assertTrue((self.home / ".claude/skills/gamma/SKILL.md").is_file())
+
+        # Explicit PACKS=none clears recorded packs
+        res3 = self.run_install("claude", packs="none")
+        self.assertEqual(res3["packs"], [])
+        self.assertFalse((self.home / ".claude/skills/web-ui").exists())
+        self.assertTrue((self.home / ".claude/skills/gamma/SKILL.md").is_file())
+
+    def test_unknown_pack_raises_usage_error_without_touching_disk(self):
+        with self.assertRaises(install.PackUsageError):
+            self.run_install("claude", packs="nonexistent")
+        self.assertFalse((self.home / ".claude/CLAUDE.md").exists())
+        self.assertFalse((self.home / install.RECORD).exists())
 
     def test_codex_settings_that_differ_from_the_repo_are_kept(self):
         write(self.repo / "settings.json", '{"hooks": {}}\n')
@@ -211,6 +304,47 @@ class RepoTest(unittest.TestCase):
             for leftover in ("global_workflows", "registry.min.json", "ARCHITECTURE.md"):
                 self.assertFalse(list(home.rglob(leftover)), leftover)
             self.assertEqual(os.listdir(home / ".agents/prompt_base"), ["installed.json"])
+            # Core-only install includes /create and app-builder without pack skills
+            self.assertTrue((home / ".claude/skills/create/SKILL.md").is_file())
+            self.assertTrue((home / ".claude/skills/app-builder/SKILL.md").is_file())
+            self.assertFalse((home / ".claude/skills/pdf-report-writing").exists())
+
+    def test_specialty_pack_rewrites_pdf_command_and_runs_in_temp_home(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            result = install.install("claude", home, packs="specialty")
+            self.assertEqual(result["packs"], ["specialty"])
+            installed_md = (home / ".claude/skills/pdf-report-writing/SKILL.md").read_text()
+            expected_cmd = f"python3 ~/.claude/skills/pdf-report-writing/scripts/generate_pdf.py"
+            self.assertIn(expected_cmd, installed_md)
+            script = home / ".claude/skills/pdf-report-writing/scripts/generate_pdf.py"
+            proc = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_mobile_and_web_packs_install_independently_and_together(self):
+        with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2, tempfile.TemporaryDirectory() as tmp3:
+            h_mobile, h_web, h_both = Path(tmp1), Path(tmp2), Path(tmp3)
+            install.install("claude", h_mobile, packs="mobile")
+            self.assertTrue((h_mobile / ".claude/skills/mobile-design/SKILL.md").is_file())
+            self.assertFalse((h_mobile / ".claude/skills/ux-ui-pro-max").exists())
+            mob_text = (h_mobile / ".claude/skills/mobile-design/SKILL.md").read_text()
+            self.assertIn("Final UI/UX audit run locally", mob_text)
+
+            install.install("claude", h_web, packs="web")
+            self.assertTrue((h_web / ".claude/skills/ux-ui-pro-max/SKILL.md").is_file())
+            self.assertFalse((h_web / ".claude/skills/mobile-design").exists())
+            web_text = (h_web / ".claude/skills/ux-ui-pro-max/SKILL.md").read_text()
+            self.assertIn("references/brief-and-dials.md", web_text)
+            self.assertIn("references/quick-reference.md", web_text)
+
+            install.install("claude", h_both, packs="mobile,web")
+            self.assertTrue((h_both / ".claude/skills/mobile-design/SKILL.md").is_file())
+            self.assertTrue((h_both / ".claude/skills/ux-ui-pro-max/SKILL.md").is_file())
+            both_mob = (h_both / ".claude/skills/mobile-design/SKILL.md").read_text()
+            both_web = (h_both / ".claude/skills/ux-ui-pro-max/SKILL.md").read_text()
+            self.assertIn("~/.claude/skills/ux-ui-pro-max/references/ui-ux-audit.md", both_mob)
+            self.assertIn("~/.claude/skills/mobile-design/references/mobile-navigation.md", both_web)
 
 
 if __name__ == "__main__":

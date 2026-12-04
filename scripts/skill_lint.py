@@ -98,21 +98,32 @@ def main():
     total_errors = 0
     total_warnings = 0
     
+    skill_dirs = []
     if skills_dir.exists():
-        for skill_dir in skills_dir.iterdir():
+        for skill_dir in sorted(skills_dir.iterdir()):
             if not skill_dir.is_dir():
                 continue
             if skill_dir.name in {"core", "custom", "tech", "process"}:
                 continue
-            errs, warns = lint_skill(skill_dir, registry_data, pre_gen)
-            
-            for w in warns:
-                print(f"WARN: {w}")
-                total_warnings += 1
-                
-            for e in errs:
-                print(f"ERROR: {e}")
-                total_errors += 1
+            skill_dirs.append(skill_dir)
+
+    packs_dir = root_dir / 'packs'
+    if packs_dir.is_dir():
+        for pack_dir in sorted(packs_dir.iterdir()):
+            pack_skills = pack_dir / 'skills'
+            if pack_dir.is_dir() and pack_dir.name.startswith('pack-') and pack_skills.is_dir():
+                for skill_dir in sorted(pack_skills.iterdir()):
+                    if skill_dir.is_dir():
+                        skill_dirs.append(skill_dir)
+
+    for skill_dir in skill_dirs:
+        errs, warns = lint_skill(skill_dir, registry_data, pre_gen)
+        for w in warns:
+            print(f"WARN: {w}")
+            total_warnings += 1
+        for e in errs:
+            print(f"ERROR: {e}")
+            total_errors += 1
                 
     if total_errors > 0:
         print(f"Lint failed with {total_errors} errors and {total_warnings} warnings.")

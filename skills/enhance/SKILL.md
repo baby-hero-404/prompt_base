@@ -16,4 +16,4 @@ $ARGUMENTS
 2. Formulate minimal invasive change set.
 3. Apply changes ensuring backward compatibility.
 4. Verify tests pass.
-5. Run `/cleanup` on the change set before reporting done.
+5. Clean the change set with `code-cleanup`, `code-simplifier`, `dead-code-removal`, `test-hygiene`, `code-review`, and `verification-before-completion` before reporting done.

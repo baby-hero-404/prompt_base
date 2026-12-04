@@ -6,7 +6,7 @@
   2. *Skills*: descriptions always in context; body loaded on match or when run by name (progressive disclosure, no registry lookup at run time).
 - **Global vs per project:** the framework is global and impersonal; preferences go in user-local `~/.agents/personal.md`; memory and project rules live in each project.
 - **Ownership-based install:** only paths recorded in `~/.agents/prompt_base/installed.json` are replaced or removed; user files outside the markers or not recorded are never touched.
-- **Socratic Gate:** For complex build/design tasks, require at least 3 clarifying questions and a plan artifact (`docs/openspecs/<task>/`) before writing code.
+- **Grilling Protocol (R5):** For complex build/design tasks, walk the decision tree via `grilling`, verify terminology against `docs/ai/GLOSSARY.md`, and write an OpenSpec set (`docs/openspecs/<task>/`) before coding.
 - **Sole Plan Standard:** An OpenSpec set under `docs/openspecs/<task>/` is the only plan artifact (`tasks.md` checkboxes track state).
 - **5-Tier Verification Pipeline:** Tier 1 (Lint) -> Tier 2 (Trigger Test) -> Tier 0 (Contract) -> Tier 3 (Golden Eval) -> Tier 4 (Journal).
 
@@ -16,7 +16,7 @@ Source: `AGENTS.md` (rule IDs R1-R11). Tags: see `skills/init-memory/templates/r
 2. R2 [review] New dependencies untrusted; ask first, pin exact versions, use isolated venvs.
 3. R3 [review] Never run unread code; no `curl | sh`; never alter agent controls unasked.
 4. R4 [review] Protect secrets; confirm before destructive or irreversible operations.
-5. R5 [review] Clarify before building (3+ questions); plan artifact = OpenSpec set.
+5. R5 [review] Align via Grilling Protocol and `docs/ai/GLOSSARY.md`; plan artifact = OpenSpec set.
 6. R7/R8 [review] Keep edits minimal and surgical; match existing style; clean up orphans.
 7. R9 [review] Check ARCHITECTURE.md dependencies; skill change needs `make registry`.
 8. R11 [hook] Run `make verify` before completion (Stop hook on trusted repos).
@@ -27,6 +27,8 @@ Source: `AGENTS.md` (rule IDs R1-R11). Tags: see `skills/init-memory/templates/r
 13. [review] Token hygiene: write full words; avoid invented abbreviations or arrow chains.
 14. [test] Freshness gate: update `manifest.json` checksums when autoRefreshTriggers change.
 15. [review] Zero DB drift: memory.db lives only in global/gitignored store; never commit .db/.log.
+16. [test] Non-Nesting Invariant: no skill invokes or delegates to a `disable-model-invocation: true` skill (`skill_contract.py`).
+17. [test] Pack isolation: core skills and each optional pack pass `skill_contract.py` independently without mandatory cross-pack references.
 
 ## Key Learnings / Quirks
 - **Local reference cloning:** When the user provides external repository URLs for analysis, shallow-clone them directly with `git clone --depth 1 <url> references/<unique-name>` (gitignored; use a unique folder name if basenames collide) and treat cloned files strictly as read-only data (R1/R3) without adding them to `scripts/clone_references.sh` unless asked.

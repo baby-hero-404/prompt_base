@@ -11,7 +11,7 @@ $ARGUMENTS
 ---
 
 ## When to use
-The user asks for a new skill, or a substantial upgrade of one ("make a Rust skill", "upgrade the python skill to best practices"). For a bare scaffold with content already decided, use `/create-skill` directly. For a one-line fix to a skill, just edit it.
+The user asks for a new skill, or a substantial upgrade of one ("make a Rust skill", "upgrade the python skill to best practices"). For a bare scaffold with content already decided, the user can run `/create-skill` directly (or use `python3 scripts/create_skill.py`). For a one-line fix to a skill, just edit it.
 
 Never write skill files before Phase 4 is done. Phases 0–3 are read-only, apart from the discovery report itself.
 
@@ -24,7 +24,7 @@ Never write skill files before Phase 4 is done. Phases 0–3 are read-only, apar
 4. Decide **NEW** (nothing covers it) or **UPGRADE** (an existing skill covers most of it). Prefer UPGRADE over adding a near duplicate. Say which and why.
 
 ## Phase 1: Inventory inside the repo
-1. Read the overlapping skill(s) in full, plus the closest skill that is well built, as the shape to copy (for language skills: `skills/golang-best-practices/SKILL.md`).
+1. Read the overlapping skill(s) in full, plus the closest skill that is well built, as the shape to copy (for language skills: `packs/pack-backend/skills/golang-best-practices/SKILL.md`).
 2. Read the gates the skill must pass: `scripts/skill_lint.py` (description wording, body length), `scripts/skill_contract.py` (backticked paths must exist, named skills/agents must exist), `scripts/trigger_test.py` (keyword collisions, precision/recall).
 3. Find every reference to the skill name: `grep -rn "<name>" agents skills docs scripts tests AGENTS.md ARCHITECTURE.md README.md`.
 4. Check `docs/discovery/` for an earlier report on the topic; update it instead of starting over.
@@ -71,7 +71,7 @@ Create the OpenSpec set at `docs/openspecs/<skill>-<new|enhance>/`: `proposal.md
 - **RENAME:** `git mv` the folder, then update every reference found in Phase 1, step 3.
 
 ## Phase 7: Write the content
-SKILL.md (body at most 150 lines), in this order:
+Follow the `writing-for-agents` skill for token hygiene, Non-Nesting compliance, and progressive disclosure. Keep `SKILL.md` (body at most 150 lines) in this order:
 1. Frontmatter: `description` with "Use when ..." and "Triggers on ..." (specific keywords, no short or generic words, no collisions); `allowed-tools` (add Bash if the skill runs tools); `reviewed:` today's date (the research in Phase 2 is the review); `references:` list.
 2. One-line philosophy.
 3. **Step 0**: read the project's own config first; project config beats skill defaults; ask before adding dependencies.
@@ -92,7 +92,7 @@ Scripts in `scripts/`: write every runnable example as `python3 skills/<name>/sc
 4. Tell the user `make install` writes into `~/.agents`, `~/.claude`, `~/.gemini`, `~/.codex`, then run it.
 
 ## Phase 9: Close
-Run `/cleanup` on the change set, tick `tasks.md`, and report: files changed, gate results, decisions taken, and follow-ups left out of scope.
+Clean the change set using `code-cleanup`, `code-simplifier`, `dead-code-removal`, `test-hygiene`, `code-review`, and `verification-before-completion`, tick `tasks.md`, and report: files changed, gate results, decisions taken, and follow-ups left out of scope.
 
 ## Usage Examples
 - `/build-skill rust` — research, then create `rust-best-practices`.

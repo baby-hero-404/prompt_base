@@ -33,15 +33,17 @@ class RenderError(Exception):
 
 
 def rewrite_paths(text: str, skills_dir: str) -> str:
-    """Point repo-relative tool and skill paths at their installed locations.
+    """Point repo-relative tool and skill paths (core and packs) at their installed locations.
 
-    A backticked `skills/<name>/...` path is rewritten too; a placeholder like `skills/<name>/` is not.
+    A backticked `skills/<name>/...` or `packs/pack-<p>/skills/<name>/...` path is rewritten too;
+    a placeholder like `skills/<name>/` is not.
     """
     for old, new in (("`tools/", "`~/.agents/tools/"), ("python tools/", "python3 ~/.agents/tools/"),
-                     ("python3 tools/", "python3 ~/.agents/tools/"), ("python3 skills/", f"python3 {skills_dir}/"),
-                     ("python skills/", f"python {skills_dir}/")):
+                     ("python3 tools/", "python3 ~/.agents/tools/")):
         text = text.replace(old, new)
-    return re.sub(r"`skills/(?!<)", f"`{skills_dir}/", text)
+    text = re.sub(r"python3 (?:packs/pack-[a-z0-9-]+/)?skills/", f"python3 {skills_dir}/", text)
+    text = re.sub(r"python (?:packs/pack-[a-z0-9-]+/)?skills/", f"python {skills_dir}/", text)
+    return re.sub(r"`(?:packs/pack-[a-z0-9-]+/)?skills/(?!<)", f"`{skills_dir}/", text)
 
 
 def layout_for(table: str, column: str) -> str:

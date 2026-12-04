@@ -2,39 +2,40 @@
 name: subagent-driven-development
 description: "Use when executing implementation plans with independent tasks in the current session."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-04
 ---
 
 # Subagent-Driven Development
 
 Execute plan by dispatching a fresh subagent per task, and enforcing the two-stage review using the `verification-before-completion` skill.
 
-**Why subagents:** Delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused. They should never inherit your session's context — you construct exactly what they need.
+**Why subagents:** Delegate independent tracer-bullet chunks to specialized workers with strict context isolation (`fork_context=false`). Never pass parent session history—construct a bounded, self-contained task packet containing only the chunk text, target paths, and verification criteria.
 
-**Core principle:** Fresh subagent per task + `verification-before-completion` = high quality, fast iteration
+**Core principle:** Clean `fork_context=false` subagent per dependency-frontier chunk + `tdd-workflow` + `verification-before-completion` = fast, isolated execution
 
 ## When to Use
 
-- Have an implementation plan with independent tasks
-- Tasks are mostly independent (not tightly coupled)
-- Want to stay in the current session
+- Have an OpenSpec `tasks.md` with vertical tracer-bullet chunks and `Depends on:` DAG edges
+- Independent chunks sit on the current unblocked dependency frontier
+- Want clean context isolation (or parallel git worktrees when multiple chunks edit files concurrently)
 
 **vs. Inline Execution:**
-- Fresh subagent per task (no context pollution)
-- Two-stage review after each task
-- Faster iteration (no human-in-loop between tasks)
+- Strict `fork_context=false` per chunk (zero conversational baggage)
+- Dependency-frontier batching across unblocked DAG nodes (with optional git worktrees for concurrent edits)
+- Two-stage review after each chunk (`verification-before-completion`)
 
 ## The Process
 
 ```
-1. Read plan, extract all tasks with full text, create task list
-2. FOR EACH TASK:
-   a. Dispatch implementer subagent (with full task text + context)
-   b. Handle implementer status (DONE / BLOCKED / NEEDS_CONTEXT)
-   c. Trigger `verification-before-completion` (two-stage spec/quality review)
-   d. If verification fails → implementer fixes → re-verify
-   e. Mark task complete
-3. After all tasks → final code review of entire implementation
-4. Finish development branch
+1. Read tasks.md, build the dependency graph from `Depends on:` edges
+2. FOR EACH unblocked dependency frontier:
+   a. Dispatch implementer subagent(s) (`fork_context=false`, optional git worktree for concurrent writers)
+   b. Require vertical `tdd-workflow` (failing test -> minimal code -> green -> refactor)
+   c. Handle implementer status (DONE / DONE_WITH_CONCERNS / BLOCKED / NEEDS_CONTEXT)
+   d. Trigger `verification-before-completion` (two-stage conformance + quality review)
+   e. If verification fails -> implementer fixes -> re-verify; merge worktree if used
+   f. Tick checkboxes in tasks.md and advance to newly unblocked frontier chunks
+3. After all chunks -> final `code-review` (two-axis diff review)
 ```
 
 ## Handling Implementer Status

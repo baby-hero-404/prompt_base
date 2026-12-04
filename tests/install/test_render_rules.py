@@ -61,6 +61,15 @@ class RenderTest(unittest.TestCase):
         self.assertIn("`~/.agents/skills/init-memory/templates/rules/README.md`", out)
         self.assertIn("`skills/<name>/`", out)
 
+    def test_pack_checkout_paths_rewrite_to_installed_folder(self):
+        text = (
+            "Run `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py` "
+            "and see `packs/pack-web/skills/ux-ui-pro-max/references/ui-ux-audit.md`."
+        )
+        out = render_rules.rewrite_paths(text, "~/.claude/skills")
+        self.assertIn("python3 ~/.claude/skills/pdf-report-writing/scripts/generate_pdf.py", out)
+        self.assertIn("`~/.claude/skills/ux-ui-pro-max/references/ui-ux-audit.md`", out)
+
     def test_missing_layout_marker_and_unknown_target_fail(self):
         with self.assertRaises(render_rules.RenderError):
             render_rules.render(SOURCE.replace("<!-- layout:end -->", ""), "claude")

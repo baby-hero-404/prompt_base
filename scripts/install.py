@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Install this repo's rules, skills and agents for one tool, touching only what the repo owns.
 
-  install.py <claude|gemini|codex>
+  install.py <claude|gemini|codex> [--packs <list|all|none>]
 
-Every path written is recorded in ~/.agents/prompt_base/installed.json. A reinstall removes the
-recorded paths and writes the current set, so a skill dropped from the repo disappears and the
-user's own skills, agents and rules stay. With no record yet (first run after the old installer,
-which wiped whole folders and copied the repo into each tool home), owned means: names this repo
-ships or has archived, our workflow files and their command links, and the exact files the old
-blanket copy wrote. A destination that exists but is not owned is skipped, never overwritten.
+Every path written is recorded in ~/.agents/prompt_base/installed.json alongside the active pack
+selection. A reinstall removes the tool's recorded paths and writes the current set; omitting
+--packs preserves the recorded pack selection so automatic reinstalls (e.g. /create-skill) never
+drop selected packs. With no record yet for that tool, legacy migration requires both a legacy
+Prompt Base footprint and a complete directory match against a known Prompt Base skill tree.
 Standard library only. Exit codes: 0 installed, 1 refused (nothing written), 2 usage error.
 """
 from __future__ import annotations
@@ -45,15 +44,62 @@ class InstallError(Exception):
     """A problem that stops the install with nothing written."""
 
 
+class PackUsageError(Exception):
+    """Invalid --packs value (maps to CLI exit code 2)."""
+
+
 def skills_dir(tool: str) -> str:
     return render_rules.SKILLS_DIRS[tool].removeprefix("~/")
 
 
-def shipped(root: Path, tool: str) -> dict[str, Path]:
-    """Destination (relative to home) -> source, for every skill and agent this repo ships."""
+def available_packs(root: Path) -> list[str]:
+    packs_dir = root / "packs"
+    if not packs_dir.is_dir():
+        return []
+    return sorted(
+        d.name[len("pack-"):]
+        for d in packs_dir.iterdir()
+        if d.is_dir() and d.name.startswith("pack-") and (d / "skills").is_dir()
+    )
+
+
+def resolve_packs(packs: list[str] | str | None, root: Path, recorded: list[str]) -> list[str]:
+    avail = available_packs(root)
+    if packs is None:
+        return [p for p in recorded if p in avail]
+    if isinstance(packs, str):
+        raw = packs.strip()
+        if not raw:
+            return [p for p in recorded if p in avail]
+        items = [s.strip() for s in raw.split(",") if s.strip()]
+    else:
+        items = [s.strip() for s in packs if s.strip()]
+
+    lowered = [i.lower() for i in items]
+    if lowered == ["none"]:
+        return []
+    if lowered == ["all"]:
+        return avail
+
+    unknown = [i for i in items if i not in avail]
+    if unknown:
+        valid = ", ".join(avail) if avail else "(none)"
+        raise PackUsageError(f"unknown pack(s): {', '.join(unknown)} (valid: {valid}, all, none)")
+    seen: set[str] = set()
+    return [p for p in items if not (p in seen or seen.add(p))]
+
+
+def shipped(root: Path, tool: str, packs: list[str] | None = None) -> dict[str, Path]:
+    """Destination (relative to home) -> source, for core skills, selected pack skills, and agents."""
     out = {f"{skills_dir(tool)}/{d.name}": d for d in sorted((root / "skills").iterdir())
-           if (d / "SKILL.md").is_file()}
-    if tool in AGENTS_DIRS:
+           if d.is_dir() and (d / "SKILL.md").is_file()}
+    for pack in packs or []:
+        pack_skills = root / "packs" / f"pack-{pack}" / "skills"
+        if pack_skills.is_dir():
+            for d in sorted(pack_skills.iterdir()):
+                if d.is_dir() and (d / "SKILL.md").is_file():
+                    out[f"{skills_dir(tool)}/{d.name}"] = d
+    if tool in AGENTS_DIRS and (root / "agents").is_dir():
         out |= {f"{AGENTS_DIRS[tool]}/{f.name}": f for f in sorted((root / "agents").glob("*.md"))}
     return out
 
@@ -86,12 +132,133 @@ def names(folder: Path, pattern: str = "*") -> set[str]:
     return {p.stem if p.suffix == ".md" else p.name for p in folder.glob(pattern)} if folder.is_dir() else set()
 
 
-def legacy_owned(home: Path, tool: str, root: Path) -> list[Path]:
-    """Paths the old installer wrote for this tool."""
-    skill_names = names(root / "skills") | names(root / "archive/skills")
+def known_skill_sources(root: Path) -> dict[str, list[Path]]:
+    """Map every shipped, archived, or pack skill name to its known source trees."""
+    sources: dict[str, list[Path]] = {}
+    roots = [root / "skills", root / "archive/skills"]
+    if (root / "packs").is_dir():
+        roots.extend(sorted((root / "packs").glob("pack-*/skills")))
+    for folder in roots:
+        if folder.is_dir():
+            for d in sorted(folder.iterdir()):
+                if d.is_dir() and (d / "SKILL.md").is_file():
+                    sources.setdefault(d.name, []).append(d)
+    return sources
+
+
+def collect_tree(root_dir: Path, ignore_cache: bool = False, archived: bool = False) -> tuple[set[str], dict[str, bytes]] | None:
+    """Walk root_dir without following symlinks. Returns (dirs, files) or None if any symlink exists."""
+    if root_dir.is_symlink() or not root_dir.is_dir():
+        return None
+    dirs: set[str] = set()
+    files: dict[str, bytes] = {}
+    for current, subdirs, filenames in os.walk(root_dir, followlinks=False):
+        cur_path = Path(current)
+        if ignore_cache:
+            subdirs[:] = [d for d in subdirs if d != "__pycache__"]
+            filenames = [f for f in filenames if not f.endswith(".pyc")]
+        if archived and cur_path == root_dir:
+            subdirs[:] = [d for d in subdirs if d != "evals"]
+            filenames = [f for f in filenames if f != "trigger_cases.json"]
+        for d in subdirs:
+            sub = cur_path / d
+            if sub.is_symlink():
+                return None
+            dirs.add(str(sub.relative_to(root_dir)))
+        for fn in filenames:
+            fp = cur_path / fn
+            if fp.is_symlink() or not fp.is_file():
+                return None
+            files[str(fp.relative_to(root_dir))] = fp.read_bytes()
+    return dirs, files
+
+
+def tree_matches_known_skill(cand: Path, sources: list[Path], tool: str, root: Path) -> bool:
+    """True only when cand has no symlinks and matches a complete known Prompt Base skill tree."""
+    cand_tree = collect_tree(cand, ignore_cache=False)
+    if cand_tree is None:
+        return False
+    cand_dirs, cand_files = cand_tree
+    target_skills_dir = render_rules.SKILLS_DIRS[tool]
+    archive_root = root / "archive" / "skills"
+
+    for src in sources:
+        src_tree = collect_tree(src, ignore_cache=True, archived=(src.parent == archive_root))
+        if src_tree is None:
+            continue
+        src_dirs, src_files = src_tree
+        if cand_dirs != src_dirs or set(cand_files.keys()) != set(src_files.keys()):
+            continue
+        matched = True
+        for rel, c_bytes in cand_files.items():
+            s_bytes = src_files[rel]
+            if c_bytes == s_bytes:
+                continue
+            if rel.endswith(".md"):
+                try:
+                    rendered = render_rules.rewrite_paths(
+                        s_bytes.decode("utf-8"), target_skills_dir
+                    ).encode("utf-8")
+                    if c_bytes == rendered:
+                        continue
+                except UnicodeDecodeError:
+                    pass
+            matched = False
+            break
+        if matched:
+            return True
+    return False
+
+
+def has_legacy_footprint(home: Path, tool: str, root: Path) -> bool:
+    """Positive home-level evidence of an earlier Prompt Base installation for tool."""
+    rules_path = home / RULES[tool]
+    if rules_path.is_file() and not rules_path.is_symlink():
+        text = rules_path.read_text(errors="ignore")
+        if any(text.lstrip().startswith(t) for t in render_rules.LEGACY_TITLES) or render_rules.START in text:
+            return True
+
+    tool_home = home / TOOL_HOMES[tool]
+    tools_link = tool_home / "tools"
+    if tools_link.is_symlink() and os.readlink(tools_link).rstrip("/") == str(home / ".agents/tools"):
+        return True
+    if any((tool_home / f).exists() for f in LEGACY_FILES):
+        return True
+    codex_settings = tool_home / "settings.json"
+    if tool == "codex" and codex_settings.is_file() and (root / "settings.json").is_file() \
+            and codex_settings.read_bytes() == (root / "settings.json").read_bytes():
+        return True
+    for installed, _ in LEGACY_TREES.items():
+        if (tool_home / installed).exists():
+            return True
+
     agent_names = names(root / "agents", "*.md") | names(root / "archive/agents", "*.md")
-    workflow_names = skill_names | names(root / "archive/workflows", "*.md")
-    paths = [home / d / n for d in LEGACY_SKILL_DIRS[tool] for n in sorted(skill_names)]
+    if any((tool_home / d.removeprefix(f"{TOOL_HOMES[tool]}/") / f"{n}.md").exists()
+           for d in LEGACY_AGENT_DIRS[tool] for n in agent_names):
+        return True
+
+    workflow_names = set(known_skill_sources(root)) | names(root / "archive/workflows", "*.md")
+    if any((home / d / f"{n}.md").exists() for d in LEGACY_WORKFLOW_DIRS[tool] for n in workflow_names):
+        return True
+    return False
+
+
+def legacy_owned(home: Path, tool: str, root: Path) -> list[Path]:
+    """Paths the old installer wrote for this tool, requiring positive footprint + complete tree match for skills."""
+    if not has_legacy_footprint(home, tool, root):
+        return []
+
+    sources = known_skill_sources(root)
+    agent_names = names(root / "agents", "*.md") | names(root / "archive/agents", "*.md")
+    workflow_names = set(sources) | names(root / "archive/workflows", "*.md")
+
+    paths: list[Path] = []
+    for d in LEGACY_SKILL_DIRS[tool]:
+        for name, src_list in sorted(sources.items()):
+            cand = home / d / name
+            if cand.exists() and tree_matches_known_skill(cand, src_list, tool, root):
+                paths.append(cand)
+
     paths += [home / d / f"{n}.md" for d in LEGACY_AGENT_DIRS[tool] for n in sorted(agent_names)]
     paths += [home / d / f"{n}.md" for d in LEGACY_WORKFLOW_DIRS[tool] for n in sorted(workflow_names)]
     tool_home = home / TOOL_HOMES[tool]
@@ -108,8 +275,10 @@ def legacy_owned(home: Path, tool: str, root: Path) -> list[Path]:
             and codex_settings.read_bytes() == (root / "settings.json").read_bytes():
         paths.append(codex_settings)
     for installed, source in LEGACY_TREES.items():
-        paths += [tool_home / installed / f.relative_to(root / source) for f in sorted((root / source).rglob("*"))
-                  if f.is_file() and "__pycache__" not in f.parts]
+        src_root = root / source
+        if src_root.is_dir():
+            paths += [tool_home / installed / f.relative_to(src_root) for f in sorted(src_root.rglob("*"))
+                      if f.is_file() and "__pycache__" not in f.parts]
     for evals in sorted((root / "archive/skills").glob("*/evals")):  # evals that moved with an archived skill
         paths += [tool_home / "evals/golden" / evals.parent.name / f.relative_to(evals)
                   for f in sorted(evals.rglob("*")) if f.is_file()]
@@ -130,11 +299,13 @@ def prune_legacy(home: Path, tool: str, removed: list[Path]) -> None:
 def load_record(home: Path) -> dict:
     path = home / RECORD
     if not path.exists():
-        return {"version": 1, "tools": {}}
+        return {"version": 1, "packs": [], "tools": {}}
     try:
         record = json.loads(path.read_text())
         if not isinstance(record.get("tools"), dict):
             raise ValueError("no 'tools' object")
+        if "packs" in record and not isinstance(record["packs"], list):
+            raise ValueError("invalid 'packs' field")
     except (ValueError, AttributeError) as err:
         raise InstallError(f"{path} is not a valid install record ({err}); fix or delete it") from err
     return record
@@ -160,52 +331,80 @@ def copy(src: Path, dest: Path, tool: str) -> None:
         f.write_text(render_rules.rewrite_paths(f.read_text(), render_rules.SKILLS_DIRS[tool]))
 
 
-def install(tool: str, home: Path, root: Path = ROOT) -> dict:
-    """Install for one tool. Raises InstallError or RenderError before writing anything."""
+def install(tool: str, home: Path, root: Path = ROOT, packs: list[str] | str | None = None) -> dict:
+    """Install for one tool. Raises InstallError, PackUsageError, or RenderError before writing anything."""
     record = load_record(home)
+    active_packs = resolve_packs(packs, root, record.get("packs", []))
+    first_run = tool not in record["tools"]
+    owned = legacy_owned(home, tool, root) if first_run else [
+        home / e for e in record["tools"][tool] if isinstance(e, str) and is_safe_entry(e, tool)
+    ]
+
     personal_path = home / ".agents/personal.md"
     personal = personal_path.read_text() if personal_path.is_file() else ""
     body = render_rules.render((root / "AGENTS.md").read_text(), tool, personal)
     rules = render_rules.write_block(home / RULES[tool], body)  # refuses broken markers before writing
 
-    first_run = tool not in record["tools"]
-    if first_run:
-        owned = legacy_owned(home, tool, root)
-    else:
-        owned = [home / e for e in record["tools"][tool] if isinstance(e, str) and is_safe_entry(e, tool)]
     removed = [p for p in owned if remove(p)]
     if first_run:
         prune_legacy(home, tool, removed)
 
     written, skipped = [], []
-    for rel, src in shipped(root, tool).items():
+    for rel, src in shipped(root, tool, active_packs).items():
         dest = home / rel
         if dest.exists() or dest.is_symlink():
             skipped.append(rel)
             continue
         copy(src, dest, tool)
         written.append(rel)
+    record["packs"] = active_packs
     record["tools"][tool] = written
     save_record(home, record)
     dropped = sorted(str(p.relative_to(home)) for p in removed) if not first_run else []
     return {"rules": rules, "written": written, "skipped": skipped, "removed": len(removed),
-            "dropped": [d for d in dropped if d not in written], "first_run": first_run}
+            "dropped": [d for d in dropped if d not in written], "first_run": first_run,
+            "packs": active_packs}
+
+
+def parse_cli_args(args: list[str]) -> tuple[str, str | None] | None:
+    if not args or args[0] not in RULES:
+        return None
+    tool = args[0]
+    packs_raw: str | None = None
+    i = 1
+    while i < len(args):
+        if args[i] == "--packs":
+            if i + 1 >= len(args):
+                return None
+            packs_raw = args[i + 1]
+            i += 2
+        elif args[i].startswith("--packs="):
+            packs_raw = args[i].split("=", 1)[1]
+            i += 1
+        else:
+            return None
+    return tool, packs_raw
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if len(args) != 1 or args[0] not in RULES:
-        print(f"usage: install.py <{'|'.join(RULES)}>", file=sys.stderr)
+    parsed = parse_cli_args(sys.argv[1:] if argv is None else argv)
+    if parsed is None:
+        print(f"usage: install.py <{'|'.join(RULES)}> [--packs <list|all|none>]", file=sys.stderr)
         return 2
-    tool, home = args[0], Path.home()
+    tool, packs_raw = parsed
+    home = Path.home()
     try:
-        result = install(tool, home)
+        result = install(tool, home, ROOT, packs=packs_raw)
+    except PackUsageError as err:
+        print(f"usage error: {err}", file=sys.stderr)
+        return 2
     except (InstallError, render_rules.RenderError) as err:
         print(f"refused: {err}", file=sys.stderr)
         return 1
     print(f"{tool}: rules {result['rules']} ({home / RULES[tool]})")
+    pack_note = f" (packs: {', '.join(result['packs'])})" if result["packs"] else ""
     print(f"{tool}: installed {len(result['written'])} skills/agents into ~/{skills_dir(tool)}"
-          + (f" and ~/{AGENTS_DIRS[tool]}" if tool in AGENTS_DIRS else ""))
+          + (f" and ~/{AGENTS_DIRS[tool]}" if tool in AGENTS_DIRS else "") + pack_note)
     if result["first_run"] and result["removed"]:
         print(f"{tool}: removed {result['removed']} paths left by the previous installer")
     for rel in result["dropped"]:

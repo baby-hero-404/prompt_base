@@ -3,6 +3,7 @@ name: openspec-authoring
 description: "Use when a coding task requires explicit expected behavior, verification criteria, or implementation coordination. Avoid for trivial changes. Triggers on openspec, proposal, design doc, spec."
 allowed-tools: Read, Write, Edit
 priority: HIGH
+reviewed: 2026-12-04
 ---
 
 # OpenSpec Authoring
@@ -79,6 +80,7 @@ Pick the files by task size (section 2). Copy the exact templates from [`referen
 | `spec.md` | Small | Goal, optional Constraints, concrete Verify steps |
 | `proposal.md` | Medium/Large | Decision record: Problem, Goal, Success, Assumptions, Decisions, Trade-offs, Non-goals, Out of Scope, Impact |
 | `specs.md` | Medium/Large | Expected behavior: When/Then Scenarios, one Failure Scenario per error branch, Invariants, Rules, Constraints |
+| `tasks.md` | Medium/Large | Tracer-bullet implementation map: vertical end-to-end chunks with explicit `Depends on:` DAG links and `Verify:` seams |
 
 Add Constraints to `spec.md` only when they prevent wrong implementation choices.
 

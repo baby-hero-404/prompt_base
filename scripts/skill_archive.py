@@ -94,12 +94,38 @@ def doc_mentions(root: Path, name: str) -> list[str]:
     return hits
 
 
+def locate_skill(root: Path, name: str) -> tuple[Path | None, str | None]:
+    """Return (skill_dir, pack_dir_name_or_None) for skills/ or packs/pack-*/skills/."""
+    core = root / "skills" / name
+    if (core / "SKILL.md").exists():
+        return core, None
+    packs_dir = root / "packs"
+    if packs_dir.is_dir():
+        for pack_dir in sorted(packs_dir.iterdir()):
+            cand = pack_dir / "skills" / name
+            if pack_dir.is_dir() and pack_dir.name.startswith("pack-") and (cand / "SKILL.md").exists():
+                return cand, pack_dir.name
+    return None, None
+
+
+def all_skill_names(root: Path) -> list[str]:
+    names = [p.name for p in (root / "skills").iterdir() if (p / "SKILL.md").exists()] if (root / "skills").is_dir() else []
+    packs_dir = root / "packs"
+    if packs_dir.is_dir():
+        for pack_dir in sorted(packs_dir.iterdir()):
+            pack_skills = pack_dir / "skills"
+            if pack_dir.is_dir() and pack_dir.name.startswith("pack-") and pack_skills.is_dir():
+                names.extend(p.name for p in pack_skills.iterdir() if (p / "SKILL.md").exists())
+    return names
+
+
 def archive(root: Path, name: str, drop_agents: bool = False) -> int:
-    src, dst = root / "skills" / name, root / "archive" / "skills" / name
-    if not (src / "SKILL.md").exists():
-        print(f"error: no skill at skills/{name}", file=sys.stderr)
+    src, origin_pack = locate_skill(root, name)
+    dst = root / "archive" / "skills" / name
+    if src is None:
+        print(f"error: no skill at skills/{name} or packs/*/skills/{name}", file=sys.stderr)
         return 2
-    names = [p.name for p in (root / "skills").iterdir() if (p / "SKILL.md").exists()]
+    names = all_skill_names(root)
     refs = dependencies(root, names)[name]
     agents = [r.split(":", 1)[1] for r in refs if r.startswith("agent:")]
     blocking = [r for r in refs if not r.startswith("agent:") or not drop_agents]
@@ -111,10 +137,12 @@ def archive(root: Path, name: str, drop_agents: bool = False) -> int:
     if agents:
         drop_agent_refs(root, name, agents)
     git_mv(root, src, dst)
+    if origin_pack:
+        (dst / ".origin-pack").write_text(origin_pack + "\n")
     if (root / EVALS / name).is_dir():
         git_mv(root, root / EVALS / name, dst / "evals")
     moved = park_cases(root, name, dst)
-    print(f"archived skills/{name} -> archive/skills/{name} ({moved} trigger case(s) parked)")
+    print(f"archived {src.relative_to(root)} -> archive/skills/{name} ({moved} trigger case(s) parked)")
     for hit in doc_mentions(root, name):
         print(f"  update the mention at {hit}")
     print("next: make registry && make verify")
@@ -122,18 +150,26 @@ def archive(root: Path, name: str, drop_agents: bool = False) -> int:
 
 
 def restore(root: Path, name: str) -> int:
-    src, dst = root / "archive" / "skills" / name, root / "skills" / name
+    src = root / "archive" / "skills" / name
     if not (src / "SKILL.md").exists():
         print(f"error: no archived skill at archive/skills/{name}", file=sys.stderr)
         return 2
+    origin_file = src / ".origin-pack"
+    origin_pack = origin_file.read_text().strip() if origin_file.is_file() else ""
+    if origin_pack and (root / "packs" / origin_pack).is_dir():
+        dst = root / "packs" / origin_pack / "skills" / name
+    else:
+        dst = root / "skills" / name
     if dst.exists():
-        print(f"error: skills/{name} already exists", file=sys.stderr)
+        print(f"error: {dst.relative_to(root)} already exists", file=sys.stderr)
         return 2
     restored = unpark_cases(root, name, src)
     if (src / "evals").is_dir():
         git_mv(root, src / "evals", root / EVALS / name)
+    if origin_file.is_file():
+        origin_file.unlink()
     git_mv(root, src, dst)
-    print(f"restored archive/skills/{name} -> skills/{name} ({restored} trigger case(s) back)")
+    print(f"restored archive/skills/{name} -> {dst.relative_to(root)} ({restored} trigger case(s) back)")
     print("next: refresh it with /build-skill (it was archived because nobody used it, so it may be outdated), "
           "re-add it to agents that need it, then make registry && make verify")
     return 0

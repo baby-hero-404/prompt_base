@@ -1,0 +1,5 @@
+{
+  "name": "pack-backend",
+  "description": "Backend engineering skills for Node.js, Python, Go, API patterns, and database design.",
+  "default": false
+}

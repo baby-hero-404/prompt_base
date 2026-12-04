@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 # /init-context - MVC Initialization
 
-Read-only: writes no files in the project and creates no memory. Persistent project memory is opt-in: run `/init-memory` only in projects that need it.
+Read-only: writes no files in the project and creates no memory. Persistent project memory is opt-in: the user runs `/init-memory` only in projects that need it.
 
 1.  Analyze the current project type and explore its architecture.
 2.  Identify domain logic and invariant rules:

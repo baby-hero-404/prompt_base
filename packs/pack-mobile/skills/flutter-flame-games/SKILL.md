@@ -9,7 +9,7 @@ references: [collision-and-input.md, camera-tiled-audio.md]
 # Flutter Flame Games
 
 > **Philosophy:** Everything is a `Component`. Logic runs in `update(dt)`, drawing in `render(canvas)`. Movement is always multiplied by `dt`.
-> **Scope:** Flame (1.x) 2D games. For general Flutter code (state, tests, layout of menus), see the flutter-best-practices skill. For game design, genre, and art, see the game-development skill.
+> **Scope:** Flame (1.x) 2D games (game loop, `Component` tree, collision, input, camera, Tiled maps, audio). For general Flutter code (state, tests, layout of menus), see the flutter-best-practices skill.<!-- contract:ignore --> Optional when `pack-specialty` is installed: `game-development` skill for genre and art design patterns.<!-- /contract:ignore -->
 
 ## Step 0: Check versions
 

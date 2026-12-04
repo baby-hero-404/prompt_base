@@ -183,6 +183,21 @@ def mention_pattern(name: str, noun: str) -> re.Pattern:
     return re.compile(rf"`{re.escape(name)}`|\b{re.escape(name)}\s+{noun}\b", re.IGNORECASE)
 
 
+def iter_skill_md_files(root: Path) -> list[tuple[str, Path]]:
+    """Return (skill_name, md_path) across skills/ and packs/pack-*/skills/."""
+    out: list[tuple[str, Path]] = []
+    if (root / "skills").is_dir():
+        for p in (root / "skills").rglob("*.md"):
+            out.append((p.relative_to(root / "skills").parts[0], p))
+    if (root / "packs").is_dir():
+        for pack_dir in sorted((root / "packs").iterdir()):
+            pack_skills = pack_dir / "skills"
+            if pack_dir.is_dir() and pack_dir.name.startswith("pack-") and pack_skills.is_dir():
+                for p in pack_skills.rglob("*.md"):
+                    out.append((p.relative_to(pack_skills).parts[0], p))
+    return out
+
+
 def dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
     """Who references each skill: agent `skills:` lists, agent bodies, other skills."""
     refs: dict[str, set[str]] = defaultdict(set)
@@ -192,7 +207,7 @@ def dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
             refs[name].add(f"agent:{agent.stem}")
     # Agent bodies (below the frontmatter) count separately: --drop-agent-refs only edits `skills:` lines.
     sources = [(f"agent-text:{p.stem}", p) for p in (root / "agents").glob("*.md")]
-    sources += [(f"skill:{p.relative_to(root / 'skills').parts[0]}", p) for p in (root / "skills").rglob("*.md")]
+    sources += [(f"skill:{name}", p) for name, p in iter_skill_md_files(root)]
     patterns = {name: mention_pattern(name, "skill") for name in names}
     for label, path in sources:
         text = path.read_text(errors="ignore")
@@ -208,7 +223,7 @@ def agent_dependencies(root: Path, names: list[str]) -> dict[str, list[str]]:
     """Who references each agent: skills and other agents. The Agents table in
     the rule files lists every agent and is maintained by the archive tool, so it is not a dependency."""
     refs: dict[str, set[str]] = defaultdict(set)
-    sources = [(f"skill:{p.relative_to(root / 'skills').parts[0]}", p) for p in (root / "skills").rglob("*.md")]
+    sources = [(f"skill:{name}", p) for name, p in iter_skill_md_files(root)]
     sources += [(f"agent:{p.stem}", p) for p in (root / "agents").glob("*.md")]
     patterns = {name: mention_pattern(name, "agent") for name in names}
     for label, path in sources:

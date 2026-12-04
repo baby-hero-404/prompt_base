@@ -2,6 +2,7 @@
 name: explore-codebase
 description: "Use to reverse-engineer and learn patterns from an unfamiliar codebase. Triggers on: explore codebase, discover project, learn from codebase, reading guide."
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+reviewed: 2026-12-04
 ---
 
 # Project Discovery & Learning
@@ -19,7 +20,8 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 | Principle | Why |
 |-----------|-----|
 | **Analyze like a Senior Architect** | The output is design decisions, trade-offs, and principles — never a plain feature summary. |
-| **Evidence over impression** | Every claim cites a real `file:line` path discovered via Glob/Grep/Read. Never invent paths. |
+| **Evidence over impression** | Every claim cites a real `file:line` path or authoritative primary documentation verified via Read/Grep. Never invent paths or APIs. |
+| **Primary-source dossier** | When investigating external tools or frameworks, verify behavior against official docs/source first and compile cited findings rather than guessing from memory. |
 | **Calibrated confidence** | Label major findings **High / Medium / Low** confidence based on evidence strength; never overstate what a partial read supports. |
 | **Depth on the elegant 10%** | Skim broadly, then stop and dissect the few genuinely clever implementations in detail. |
 | **Learning-oriented output** | Everything converges into ranked concepts, a reading order, and a roadmap the user can follow. |

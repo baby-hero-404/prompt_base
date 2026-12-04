@@ -1,33 +1,25 @@
-# Code Review: Two-Stage Process & Dispatch
+# Code Review: Two-Stage & Two-Axis Dispatch
 
 ## Overview
 
-Dispatch a code reviewer to catch issues before they cascade. The reviewer gets precisely crafted context — never your session's history.
+Dispatch reviewers with precisely crafted, fresh-context packets (`fork_context=false`) — never your session's full history.
 
-**Core principle:** Review early, review often. Two stages: spec compliance first, then code quality.
+**Core principle:** Separate **Conformance** (did we build what was requested?) from **Standards & Quality** (is it clean, smell-free, and tested?).
 
 ## When to Request Review
 
 **Mandatory:**
-- After each task in subagent-driven development
-- After completing major feature
+- After each task in `subagent-driven-development`
+- After completing a feature or fix (`code-review`)
 - Before merge to main
 
-## Two-Stage Review Process
+## Dispatch Modes
 
-```
-Stage 1: SPEC COMPLIANCE
-  → Did we build what was requested? Nothing more, nothing less?
-  → ✅ Pass → Stage 2
-  → ❌ Fail → Fix → Re-review Stage 1
-
-Stage 2: CODE QUALITY
-  → Is the implementation well-built? Clean, tested, maintainable?
-  → ✅ Pass → Proceed
-  → ❌ Fail → Fix → Re-review Stage 2
-```
-
-**CRITICAL: Never start Stage 2 before Stage 1 passes.**
+1. **Two-Axis Parallel Dispatch (`code-review`, preferred when available):** Launch Axis A (Standards, Smells & Diff Scope) and Axis B (Conformance against the active OpenSpec excerpt or user request) concurrently in independent `fork_context=false` subagents, then consolidate.
+2. **Two-Stage Sequential Dispatch (`subagent-driven-development` or fallback when parallel dispatch is unavailable):**
+   - **Pass 1 / Stage 1 — Conformance:** Verify against the bounded spec/request criteria first; fix gaps before proceeding.
+   - **Pass 2 / Stage 2 — Standards & Quality:** Verify code cleanliness, smells, edge cases, and tests.
+   - When falling back sequentially in the current context, attribute findings per axis and disclose `sequential fallback: <reason>`.
 
 ## How to Request (Dispatch Instructions)
 

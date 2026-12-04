@@ -2,6 +2,7 @@
 name: architecture-audit
 description: "Use when auditing boundaries, circular deps, or layering violations. Triggers on architecture audit, circular dependency, module boundaries, layering violation."
 allowed-tools: Read, Glob, Grep, Bash
+reviewed: 2026-12-04
 ---
 
 # Architecture Audit
@@ -36,7 +37,8 @@ Run it when at least one is true; otherwise skip it and say so:
 | Boundary leak: a module reaches into another's internals instead of its public surface | The import of an internal path |
 | Layering violation: a lower layer imports an upper one, or domain code imports infrastructure | The import line and the declared rule it breaks |
 | Hub module that everything imports and nobody can change safely | Count of incoming edges |
-| Shallow module: wide public surface that only forwards calls | The forwarding functions |
+| Shallow module: wide public surface or thin wrapper that only forwards calls | The forwarding functions and interface-to-body ratio |
+| Leaky abstraction: callers must know internal state, schema, or ordering tricks | The exposed internal type or temporal coupling |
 | Same rule implemented in several modules, drifting apart | Both locations |
 | Misplaced code: a new module where an existing one fits, or a file in the wrong layer | The existing home |
 | New dependency direction with no stated reason | The first import that created it |
@@ -67,4 +69,4 @@ Move:     <smallest change> — risk <low | medium | high> — tests first: <yes
 Not inspected: <areas surveyed only>
 ```
 
-If the structure is sound, say so in one line.
+If the structure is sound, say so in one line. For large periodic audits where the user requests a visual map, an interactive single-file HTML dependency/strain report (self-contained, no external CDN scripts) may supplement the summary.

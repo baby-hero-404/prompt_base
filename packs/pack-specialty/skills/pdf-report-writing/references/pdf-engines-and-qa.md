@@ -37,11 +37,11 @@ GOV.UK guidance: HTML is the most accessible format; a PDF cannot be made fully 
 
 ```bash
 # Typst: tagged by default
-python3 skills/pdf-report-writing/scripts/generate_pdf.py report.typ -o report.pdf
-python3 skills/pdf-report-writing/scripts/generate_pdf.py report.typ -o report.pdf --ua          # PDF/UA-1
+python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py report.typ -o report.pdf
+python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py report.typ -o report.pdf --ua          # PDF/UA-1
 # HTML via WeasyPrint, or via Chromium (Playwright from the project's environment)
-python3 skills/pdf-report-writing/scripts/generate_pdf.py report.html -o report.pdf --engine weasyprint --ua
-python3 skills/pdf-report-writing/scripts/generate_pdf.py report.html -o report.pdf --engine chromium
+python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py report.html -o report.pdf --engine weasyprint --ua
+python3 packs/pack-specialty/skills/pdf-report-writing/scripts/generate_pdf.py report.html -o report.pdf --engine chromium
 ```
 
 Pass custom fonts with `--font-path fonts/` (Typst). The script prints the exact command it runs.
@@ -50,9 +50,9 @@ Pass custom fonts with `--font-path fonts/` (Typst). The script prints the exact
 
 | Step | Tool | Catches |
 |---|---|---|
-| 1. Metadata and structure | `python3 skills/pdf-report-writing/scripts/validate_pdf.py report.pdf` (`pdfinfo`, `pdffonts`, `pdftotext`) | Missing title, untagged, missing structure tree, unembedded fonts, no Unicode map, image-only output, missing language/outline markers |
-| 2. Standard (when required) | `python3 skills/pdf-report-writing/scripts/validate_pdf.py report.pdf --ua` (runs veraPDF, PDF/UA-1 profile) | Machine-checkable Matterhorn failure conditions |
-| 3. Layout | `python3 skills/pdf-report-writing/scripts/check_layout.py report.pdf`, then open every preview PNG | Clipped tables/figures, orphan headings, blank pages, mixed page sizes, font fallback boxes |
+| 1. Metadata and structure | `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/validate_pdf.py report.pdf` (`pdfinfo`, `pdffonts`, `pdftotext`) | Missing title, untagged, missing structure tree, unembedded fonts, no Unicode map, image-only output, missing language/outline markers |
+| 2. Standard (when required) | `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/validate_pdf.py report.pdf --ua` (runs veraPDF, PDF/UA-1 profile) | Machine-checkable Matterhorn failure conditions |
+| 3. Layout | `python3 packs/pack-specialty/skills/pdf-report-writing/scripts/check_layout.py report.pdf`, then open every preview PNG | Clipped tables/figures, orphan headings, blank pages, mixed page sizes, font fallback boxes |
 | 4. Manual review | A person, or the agent reading the PDF text and previews | Alt text that states the point, reading order, complex table headers, numbers matching across sections, links working |
 | 5. Screen-reader spot check (public or regulated documents) | NVDA + a PDF reader, or the platform's screen reader | Real-world reading experience |
 

@@ -8,9 +8,9 @@
 ## Architecture
 **Key Components:**
 - **Rules (`AGENTS.md`):** Single source, rendered per tool by `scripts/render_rules.py` into a marked block in `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`; optional user-local `~/.agents/personal.md` appended. Repo `CLAUDE.md` is only `@AGENTS.md`.
-- **Skills (`skills/`):** 52 flat skills (`skills/<name>/SKILL.md`, Agent Skills format). 11 run by name only (former workflows: brainstorm, build-skill, cleanup, create, create-skill, debug, deploy, enhance, init-context, init-memory, record-decision) via `disable-model-invocation: true` + `agents/openai.yaml`.
+- **Skills (`skills/` + `packs/`):** 61 skills total (46 core skills under `skills/<name>/SKILL.md`, 15 optional domain skills across `packs/pack-{web,backend,mobile,specialty}/skills/`). 16 core skills run by name only (`brainstorm`, `build-skill`, `cleanup`, `create`, `create-skill`, `debug`, `deploy`, `enhance`, `grill-me`, `grill-with-docs`, `handoff`, `init-context`, `init-memory`, `record-decision`, `retro`, `wait-what`) via `disable-model-invocation: true` + `agents/openai.yaml`.
 - **Agents (`agents/`):** Optional Claude Code subagents; none shipped (persona agents archived in `archive/agents/`).
-- **Installer (`scripts/install.py`):** Ownership record `~/.agents/prompt_base/installed.json`; replaces only recorded paths, skips unowned collisions, first run cleans exactly what the old blanket-copy installer wrote. Hooks merged by `scripts/install_settings.py` / `install_gemini_hooks.py`.
+- **Installer (`scripts/install.py`):** Ownership record `~/.agents/prompt_base/installed.json` (including persistent `"packs"` selection); replaces only recorded paths, skips unowned collisions, first run requires legacy footprint plus complete-tree match before removing legacy skill directories. Hooks merged by `scripts/install_settings.py` / `install_gemini_hooks.py`.
 - **Registry (`registry.min.json`):** Build artifact for lint, trigger test, contract and usage report; not installed.
 - **Quality gates:** Tier 1 Lint (`skill_lint.py`), Tier 2 Trigger test (`trigger_test.py`), Tier 0 Contract (`skill_contract.py`), Tier 3 Golden Eval (`golden_eval.py`), Tier 4 Journal (`skill-feedback.md`); unit tests in `tests/`, `tools/tests/`.
 - **Context Memory Engine:** Opt-in per project: ADR capture (`PreCompact`) and recall (`UserPromptSubmit`) hooks, tools in `tools/` installed to `~/.agents/tools/`.
@@ -24,7 +24,7 @@
 ## Repository Map
 - `AGENTS.md`: Global rules (single source); `CLAUDE.md`: `@AGENTS.md`
 - `ARCHITECTURE.md`: Architecture, install model, file dependency matrix
-- `skills/`: Skills (installed); `agents/`: optional subagents (installed)
+- `skills/`: Core skills (installed by default); `packs/`: optional domain packs (`PACKS=...`); `agents/`: optional subagents (installed)
 - `tools/`: Shared runtime (memory, trust, verify gate) → `~/.agents/tools/`
 - `scripts/`: Installer, rules renderer, gates, registry generator, usage report, archive (not installed)
 - `tests/`, `tools/tests/`: Unit tests (`make test`)

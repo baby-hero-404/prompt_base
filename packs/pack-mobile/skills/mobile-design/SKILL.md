@@ -17,7 +17,7 @@ references: [mobile-web-and-pwa.md, mobile-screen-patterns.md, edu-pwa-patterns.
 
 Inspect the project (`package.json`, `manifest.webmanifest`, `pubspec.yaml`, `app.json`, existing CSS/tokens) before choosing patterns:
 1. **Runtime:** Mobile Web / PWA (Next.js, React, Vue, Tailwind) vs. Cross-platform Native (React Native / Expo, Flutter) vs. Pure Native (SwiftUI, Jetpack Compose).
-2. **Existing tokens & design system:** Follow existing project tokens first; pair with `ux-ui-pro-max` skill for palettes, typography, Three Dials, and final UI/UX audit.
+2. **Existing tokens & design system:** Follow existing project tokens first (palette, typography scale, contrast `>=4.5:1`, 5 required states, and `file:line` UI audit below)<!-- contract:ignore -->; optionally pair with `ux-ui-pro-max` skill when `pack-web` is installed<!-- /contract:ignore -->.
 3. **Clarify only when genuinely ambiguous:** Ask platform/framework only if the repo does not reveal it.
 
 ---
@@ -69,4 +69,4 @@ Inspect the project (`package.json`, `manifest.webmanifest`, `pubspec.yaml`, `ap
 - [ ] Screen decomposed for thumb zone, touch targets (`>=44px`/`48dp`), and safe areas
 - [ ] All 5 states (loading, empty, error, populated, offline/edge) implemented
 - [ ] Tested at `360px`/`390px` mobile, `768px` tablet, and `1024px+` desktop (if PWA/web)
-- [ ] Final UI/UX audit run using `ux-ui-pro-max` skill (`skills/ux-ui-pro-max/references/ui-ux-audit.md`)
+- [ ] Final UI/UX audit run locally: verify contrast (`>=4.5:1` / `>=3:1` large), touch targets (`>=44x44px` / `>=48dp`), all 5 states, typography/token consistency, and zero console/layout overflows with `file:line` evidence<!-- contract:ignore --> (optional deeper audit when `pack-web` is installed: `ux-ui-pro-max` skill `packs/pack-web/skills/ux-ui-pro-max/references/ui-ux-audit.md`)<!-- /contract:ignore -->

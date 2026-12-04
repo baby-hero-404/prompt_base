@@ -43,6 +43,12 @@ def load_existing_skill_ids():
     skills_path = os.path.join(FRAMEWORK_ROOT, "skills")
     if os.path.isdir(skills_path):
         ids.update(d for d in os.listdir(skills_path) if os.path.isdir(os.path.join(skills_path, d)))
+    packs_path = os.path.join(FRAMEWORK_ROOT, "packs")
+    if os.path.isdir(packs_path):
+        for pack_name in os.listdir(packs_path):
+            pack_skills = os.path.join(packs_path, pack_name, "skills")
+            if pack_name.startswith("pack-") and os.path.isdir(pack_skills):
+                ids.update(d for d in os.listdir(pack_skills) if os.path.isdir(os.path.join(pack_skills, d)))
     return ids
 
 

@@ -2,6 +2,7 @@
 name: architecture
 description: "Use when analyzing system design, evaluating trade-offs, making architectural decisions, or documenting ADRs. Triggers on architecture, system design, adr."
 allowed-tools: Read, Glob, Grep
+reviewed: 2026-12-04
 ---
 
 # Architecture Decision Framework
@@ -26,21 +27,20 @@ allowed-tools: Read, Glob, Grep
 
 | Skill | Use For |
 |-------|---------|
-| `@[skills/database-design]` | Database schema design |
-| `@[skills/api-patterns]` | API design patterns |
-| `@[skills/deployment-procedures]` | Deployment architecture |
 | `@[skills/architecture-audit]` | Checking existing code against its boundaries and layering |
+| `packs/pack-backend/skills/database-design` | Database schema design (optional, `pack-backend`) |
+| `packs/pack-backend/skills/api-patterns` | API design patterns (optional, `pack-backend`) |
+| `skills/deployment-procedures` | Deployment architecture |
 
 ---
 
-## Core Principle
+## Core Principle & Deep Module Design
 
 **"Simplicity is the ultimate sophistication."**
 
-- Start simple
-- Add complexity ONLY when proven necessary
-- You can always add patterns later
-- Removing complexity is MUCH harder than adding it
+- **Build deep modules (Ousterhout):** Maximize internal capability hidden behind a small, intuitive interface (high capability-to-interface ratio). Reject shallow pass-through wrappers whose signature is nearly as complex as their body.
+- **Information hiding:** Encapsulate storage formats, retry mechanics, and protocol details behind clean seam boundaries so callers do not leak internal assumptions.
+- **Start simple:** Add patterns and indirection only when proven necessary; removing complexity is far harder than adding it.
 
 ---
 

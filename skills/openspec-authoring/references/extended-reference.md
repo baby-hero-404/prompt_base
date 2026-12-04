@@ -59,11 +59,11 @@ flowchart TD
 
 </details>
 
-### 3.5 `tasks.md` — Implementation Map (Medium/Large Tasks)
+### 3.5 `tasks.md` — Tracer-Bullet Implementation Map (Medium/Large Tasks)
 
-> 📌 **This is an implementation map, not a Jira checklist.**
-> Do not use generic `Task 1, Step 1`. Organize by Phases and focus on the "Why", "Files", "Changes", and "Verify" for each logical chunk of work.
-> Each `Changes`/`Verify` line uses `- [ ]` checkbox syntax — progress is tracked by checking these off, not by a separate status field.
+> 📌 **This is a tracer-bullet dependency graph, not a horizontal layer checklist.**
+> Decompose work into small **vertical tracer-bullet chunks** that exercise a thin end-to-end slice (schema/interface + logic + test + verification seam) rather than completing one horizontal layer at a time.
+> Every chunk declares explicit `Depends on:` edges forming a Directed Acyclic Graph (DAG) so independent frontier chunks can run sequentially or concurrently, and every `Changes`/`Verify` line uses `- [ ]` checkbox syntax.
 
 <details>
 <summary>Template: tasks.md</summary>
