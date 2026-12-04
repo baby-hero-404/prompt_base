@@ -1,15 +1,15 @@
 {
   "project": "prompt_base",
-  "lastScanned": "2026-12-04T21:19:30+07:00",
+  "lastScanned": "2026-12-04T21:39:00+07:00",
   "checksums": {
-    "ARCHITECTURE.md": "5f7e18996dc210471f239f2c9e0a0fb16394f55e0eaaab25b05da3b3f518257e",
+    "ARCHITECTURE.md": "b8fc10f4565cee812ad2114d3133ae5f63a842c0802914bc9f20e3455e72833f",
     "README.md": "a127f8c4600dc3710ce0209b10954a91f5cf8f8fee2ad991adab64678979162d",
     "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
     "AGENTS.md": "f22e145f193f878ec1f54406a88df33c7ecd246f5551fdd9ed29bb6d9ba3294b",
     "registry.min.json": "260fb6466c98b9e95d394522b42f21486f079c211d9a56c4cc52c469bfcaa90d",
-    "Makefile": "a303bde519ed8f32db46face68037f0527be33b32ecd0e81b1bb9047cedf425a",
+    "Makefile": "955eb25d5f3174df82b19eefbb3bdc7c653ce01d34a1009cf0ae1ba32403b77d",
     "settings.json": "51ddb6d9dfd0c46b6cb4b4913407728875b1da3c4aadf8cf70f0f684cd79d658",
-    "scripts/install.py": "96b8e351a501cc059b6a38c3dde15bec19e744bb27adae523eb3f73843fd18b5"
+    "scripts/install.py": "efbb7b8faf2aa5a0a9578de125623c1796516e913c86932376ecbc9569e7d9db"
   },
   "autoRefreshTriggers": [
     "ARCHITECTURE.md",

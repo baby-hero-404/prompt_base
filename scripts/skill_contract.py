@@ -15,7 +15,7 @@ except ImportError:
 
 
 IMPERATIVE_RE = re.compile(
-    r"\b(?:use|run|invoke|call|delegate(?:\s+to)?|follow|trigger|start|execute|switch\s+to)\b",
+    r"\b(?:apply|use|run|invoke|call|delegate(?:\s+to)?|follow|trigger|start|execute|switch\s+to)\b",
     re.IGNORECASE,
 )
 USER_DIRECTED_RE = re.compile(
@@ -24,8 +24,11 @@ USER_DIRECTED_RE = re.compile(
     re.IGNORECASE,
 )
 SLASH_REF_RE = re.compile(r"(?:^|[\s`(])/([a-z0-9-]+)(?=[\s`),.;:!?]|$)")
-SKILL_REF_RE = re.compile(r"\b([a-z0-9-]+)\s+(skill|agent)\b", re.IGNORECASE)
-POSSESSIVE_SKILL_RE = re.compile(r"\b([a-z0-9-]+)\s+skill's\b", re.IGNORECASE)
+BARE_SLASH_STEP_RE = re.compile(r"(?:(?:[-+*]|\d+[.)])\s+)?`?/[a-z0-9-]+`?")
+SKILL_REF_RE = re.compile(r"(?<![\w-])([a-z0-9][a-z0-9-]*)`?\s+(skill|agent)\b", re.IGNORECASE)
+POSSESSIVE_SKILL_RE = re.compile(r"(?<![\w-])([a-z0-9][a-z0-9-]*)`?\s+skill's\b", re.IGNORECASE)
+PACK_PATH_RE = re.compile(r"\bpacks/(pack-[a-z0-9-]+)/skills/([a-z0-9-]+)(?![\w-])")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 
 
 def extract_clean_content(content: str) -> str:
@@ -35,14 +38,23 @@ def extract_clean_content(content: str) -> str:
         end_fm = body.find("---", 3)
         if end_fm != -1:
             body = body[end_fm + 3 :]
-    body = re.sub(r"```.*?```", "", body, flags=re.DOTALL)
-    body = re.sub(
+    lines = []
+    fence = ""
+    for line in body.splitlines():
+        match = FENCE_RE.match(line)
+        if fence:
+            if match and match[1].startswith(fence) and not match[2].strip():
+                fence = ""
+        elif match:
+            fence = match[1]
+        else:
+            lines.append(line)
+    return re.sub(
         r"<!--\s*contract:ignore\s*-->.*?<!--\s*/contract:ignore\s*-->",
         "",
-        body,
+        "\n".join(lines),
         flags=re.DOTALL,
     )
-    return body
 
 
 def parse_frontmatter(content: str) -> dict:
@@ -81,14 +93,9 @@ def iter_skill_dirs(root_dir: Path) -> list[tuple[str, Path]]:
         for skill_dir in sorted(skills_dir.iterdir()):
             if skill_dir.is_dir() and (skill_dir / "SKILL.md").is_file():
                 found.append(("core", skill_dir))
-    packs_dir = root_dir / "packs"
-    if packs_dir.is_dir():
-        for pack_dir in sorted(packs_dir.iterdir()):
-            pack_skills = pack_dir / "skills"
-            if pack_dir.is_dir() and pack_skills.is_dir():
-                for skill_dir in sorted(pack_skills.iterdir()):
-                    if skill_dir.is_dir() and (skill_dir / "SKILL.md").is_file():
-                        found.append((pack_dir.name, skill_dir))
+    for skill_md in sorted((root_dir / "packs").glob("pack-*/skills/*/SKILL.md")):
+        if skill_md.is_file():
+            found.append((skill_md.parents[2].name, skill_md.parent))
     return found
 
 
@@ -101,28 +108,18 @@ def find_nesting_violations(
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
-        if USER_DIRECTED_RE.search(line):
-            continue
-        is_table_row = line.startswith("|")
-        has_imperative = bool(IMPERATIVE_RE.search(line))
-        if is_table_row and not has_imperative:
-            continue
-
-        possessives = {m.group(1).lower() for m in POSSESSIVE_SKILL_RE.finditer(line)}
-        candidates: set[str] = set()
-        for m in SLASH_REF_RE.finditer(line):
-            target = m.group(1).lower()
-            if target in user_invoked and target != skill_name:
-                candidates.add(target)
-        for m in SKILL_REF_RE.finditer(line):
-            if m.group(2).lower() == "skill":
-                target = m.group(1).lower()
-                if target in user_invoked and target != skill_name and target not in possessives:
-                    candidates.add(target)
-
-        if candidates and has_imperative:
-            for target in sorted(candidates):
-                violations.append(target)
+        bare_step = BARE_SLASH_STEP_RE.fullmatch(line)
+        clauses = [line] if bare_step else re.split(r";\s+|(?<=[.!?])\s+", line)
+        for clause in clauses:
+            if USER_DIRECTED_RE.search(clause) or not (bare_step or IMPERATIVE_RE.search(clause)):
+                continue
+            possessives = {m[1].lower() for m in POSSESSIVE_SKILL_RE.finditer(clause)}
+            candidates = set(SLASH_REF_RE.findall(clause))
+            candidates.update(
+                name.lower() for name, kind in SKILL_REF_RE.findall(clause)
+                if kind.lower() == "skill" and name.lower() not in possessives
+            )
+            violations.extend(sorted((candidates & user_invoked) - {skill_name}))
     return violations
 
 
@@ -140,6 +137,8 @@ def validate_contracts(root_dir: Path) -> tuple[list[str], list[str]]:
         content = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
         fm = parse_frontmatter(content)
         skill_id = skill_dir.name
+        if skill_id in skill_packs:
+            errors.append(f"ERROR: Duplicate skill '{skill_id}' in {skill_packs[skill_id]} and {pack_name}.")
         skill_packs[skill_id] = pack_name
         if fm.get("disable-model-invocation") is True:
             user_invoked.add(skill_id)
@@ -167,30 +166,35 @@ def validate_contracts(root_dir: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"ERROR: Path `{p}` referenced in {skill_dir.name} does not exist.")
 
         # 2. Referenced skills/agents + install-scope pack boundaries
+        required_skills = set(PACK_PATH_RE.findall(clean_content))
+        for target in SLASH_REF_RE.findall(clean_content):
+            if target in skill_packs:
+                required_skills.add((skill_packs[target], target))
         for ref_name, ref_type in SKILL_REF_RE.findall(clean_content):
             ref_lower = ref_name.lower()
-            if "-" not in ref_lower:
-                continue
             if ref_type.lower() == "skill":
-                if ref_lower not in skill_packs:
+                if ref_lower in skill_packs:
+                    required_skills.add((skill_packs[ref_lower], ref_lower))
+                elif "-" in ref_lower:
                     errors.append(
                         f"ERROR: Dangling reference to skill '{ref_lower}' in {skill_dir.name}."
                     )
-                else:
-                    target_pack = skill_packs[ref_lower]
-                    if pack_name == "core" and target_pack != "core":
-                        errors.append(
-                            f"ERROR: Core skill '{skill_dir.name}' has required reference to pack skill '{ref_lower}' ({target_pack})."
-                        )
-                    elif pack_name != "core" and target_pack != "core" and target_pack != pack_name:
-                        errors.append(
-                            f"ERROR: Pack skill '{skill_dir.name}' ({pack_name}) has required cross-pack reference to '{ref_lower}' ({target_pack})."
-                        )
             elif ref_type.lower() == "agent":
-                if ref_lower not in valid_agents:
+                if "-" in ref_lower and ref_lower not in valid_agents:
                     errors.append(
                         f"ERROR: Dangling reference to agent '{ref_lower}' in {skill_dir.name}."
                     )
+        for target_pack, target in sorted(required_skills):
+            if target_pack in {"core", pack_name}:
+                continue
+            if pack_name == "core":
+                errors.append(
+                    f"ERROR: Core skill '{skill_dir.name}' has required reference to pack skill '{target}' ({target_pack})."
+                )
+            else:
+                errors.append(
+                    f"ERROR: Pack skill '{skill_dir.name}' ({pack_name}) has required cross-pack reference to '{target}' ({target_pack})."
+                )
 
         # 3. Non-nesting invariant
         for target in find_nesting_violations(skill_dir.name, clean_content, user_invoked):

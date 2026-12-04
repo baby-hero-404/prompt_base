@@ -69,10 +69,12 @@
 - [x] Update `scripts/skill_lint.py`, `scripts/checklist.py`, `scripts/test_integration.py`, `scripts/skill_usage.py`, `scripts/skill_archive.py`, and `scripts/create_skill.py` (`load_existing_skill_ids()`) to handle `packs/*/skills/` paths cleanly
 - [x] Update golden evaluation lookup and coverage for pack paths. Add offline fixtures for lookup by ID, coverage without duplicates, golden tasks by ID, baseline lookup before the move and the existing missing-baseline behavior.
 - [x] Update `scripts/render_rules.py` `rewrite_paths()` to rewrite `packs/pack-<name>/skills/` checkout paths to `{skills_dir}/` alongside `skills/`
-- [x] Persist pack choices in `installed.json`: omitting `--packs` preserves them, `none` clears them, and an explicit list or `all` replaces them. In `legacy_owned()`, identify legacy evidence before rewriting rules, verify the complete candidate tree, and skip unverified directories without recording ownership.
+- [x] Persist pack choices in `installed.json`: omitting `--packs` preserves them, `none` clears them, and an explicit list or `all` replaces them. In `legacy_migration_paths()`, identify legacy evidence before rewriting rules, verify the complete candidate tree, and report unverified directories without recording ownership.
 - [x] Add `PACKS ?=` pass-through to `Makefile` `install-*` targets
+- [x] Test that Make rejects unknown packs before copying shared files and records all three tool installs when invoked with `-j`.
 - [x] Add `tests/install/test_install.py` and `tests/install/test_render_rules.py` cases for: core-only install, `PACKS=web` install followed by `scripts/create_skill.py` bare reinstall preserving `pack-web`, `PACKS=none` clearing recorded packs, unknown pack exit code `2`, first-run migration preserving an unrecorded same-name user skill (`python-best-practices`) on core-only and `PACKS=backend` installs, and `rewrite_paths()` on `packs/pack-*/skills/`
 - [x] In a temporary home with a legacy marker, exercise a same-name user skill, a matching `SKILL.md` with an extra helper, and a modified helper. Snapshot directory contents before and after core-only install, selected install and reinstall. Assert skips and absence from the record. Add the positive case for a complete legacy copy under both selection modes. Update legacy fixtures that currently infer ownership from the name alone.
+- [x] Verify that a legacy migration skips a symlinked skills directory even when its target contains a complete known tree.
 
 **Verify:**
 - [x] `make verify` passes with zero errors

@@ -67,13 +67,13 @@ prompt_base/
 | Agents | `~/.claude/agents/` | — | — |
 | Hooks | `~/.claude/settings.json` (merged) | `~/.gemini/config/hooks.json` (merged) | — |
 
-1. **`install-agents`** copies `tools/*.py` to `~/.agents/tools/`, the shared home that also holds the memory index (`~/.agents/prompt_base_memory/`), trust list (`~/.agents/prompt_base_trusted.txt`), optional venv (`~/.agents/venv/`) and the install record.
+1. **`install-agents`** validates `PACKS` before copying `tools/*.py` to `~/.agents/tools/`. `make install` then runs the three tool installers in order so they can update the shared ownership record. The shared home also holds the memory index (`~/.agents/prompt_base_memory/`), trust list (`~/.agents/prompt_base_trusted.txt`) and optional venv (`~/.agents/venv/`).
 2. **`scripts/install.py <tool> [--packs ...]`** (stdlib only):
    - Renders the rules block first; broken markers or a corrupt record stop the install with nothing written.
    - Removes the paths recorded for that tool in `~/.agents/prompt_base/installed.json`, then copies core `skills/` plus selected `packs/pack-*/skills/` (and `agents/` for Claude) and records what it wrote alongside `"packs"`. Recorded entries outside that tool's skill/agent folders are ignored.
    - A destination that exists but is not recorded is skipped, never overwritten.
    - `.md` files get repo paths rewritten to installed ones (`tools/` → `~/.agents/tools/`, `skills/` and `packs/pack-*/skills/` → that tool's skills folder).
-   - **First run without a record** (upgrade from the old whole-folder installer): requires positive legacy Prompt Base evidence in the tool home and removes pre-existing skill directories only when their entire tree matches a known Prompt Base version (custom or modified trees stay untouched). It never removes `~/.claude/projects` (transcripts) or untracked files.
+   - **First run without a record** (upgrade from the old whole-folder installer): requires positive legacy Prompt Base evidence in the tool home and removes pre-existing skill directories only when their entire tree matches a known Prompt Base version. The installer reports preserved same-name legacy skills, including skills under symlinked directories or from unselected packs. It never removes `~/.claude/projects` (transcripts) or untracked files.
 3. **`scripts/install_settings.py` / `install_gemini_hooks.py`** merge hook entries into the user's settings, keeping the user's own entries.
 
 ---
@@ -237,7 +237,7 @@ See the [Skills Guide](docs/skills-guide.md).
 | `docs/ai/manifest.json` | `tools/memory_stale.py`, `skills/init-memory/SKILL.md`, `skills/init-context/SKILL.md` | Staleness check reads/writes this file. |
 | `skills/code-cleanup/`, `code-simplifier/`, `dead-code-removal/`, `code-review/`, `architecture-audit/`, `test-hygiene/`, `codebase-cleanup/` | `skills/cleanup/SKILL.md`, `skills/coding-standards/SKILL.md` | One owner per topic and the shared change-set definition; change them together. |
 | Run-by-name skills (`disable-model-invocation: true`) | their `agents/openai.yaml` | Claude Code and Codex flags must agree. |
-| `scripts/skill_usage.py` | `scripts/skill_lint.py`, `scripts/skill_archive.py`, `scripts/install.py` (installs `skills/` only) | Lint and archive reuse its review-date and dependency logic; archived skills are never installed. |
+| `scripts/skill_usage.py` | `scripts/skill_lint.py`, `scripts/skill_archive.py`, `scripts/install.py` | Lint and archive reuse its review-date and dependency logic across core and pack skills. The installer excludes archived skills. |
 
 ---
 

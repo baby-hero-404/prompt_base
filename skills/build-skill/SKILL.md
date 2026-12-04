@@ -24,7 +24,7 @@ Never write skill files before Phase 4 is done. Phases 0–3 are read-only, apar
 4. Decide **NEW** (nothing covers it) or **UPGRADE** (an existing skill covers most of it). Prefer UPGRADE over adding a near duplicate. Say which and why.
 
 ## Phase 1: Inventory inside the repo
-1. Read the overlapping skill(s) in full, plus the closest skill that is well built, as the shape to copy (for language skills: `packs/pack-backend/skills/golang-best-practices/SKILL.md`).
+1. Read overlapping skills in full and use a well-built installed skill as a structural example. For language skills, use `skills/coding-standards/SKILL.md`<!-- contract:ignore --> or `packs/pack-backend/skills/golang-best-practices/SKILL.md` if `pack-backend` is installed<!-- /contract:ignore -->.
 2. Read the gates the skill must pass: `scripts/skill_lint.py` (description wording, body length), `scripts/skill_contract.py` (backticked paths must exist, named skills/agents must exist), `scripts/trigger_test.py` (keyword collisions, precision/recall).
 3. Find every reference to the skill name: `grep -rn "<name>" agents skills docs scripts tests AGENTS.md ARCHITECTURE.md README.md`.
 4. Check `docs/discovery/` for an earlier report on the topic; update it instead of starting over.

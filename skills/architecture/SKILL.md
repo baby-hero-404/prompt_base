@@ -28,8 +28,8 @@ reviewed: 2026-12-04
 | Skill | Use For |
 |-------|---------|
 | `@[skills/architecture-audit]` | Checking existing code against its boundaries and layering |
-| `packs/pack-backend/skills/database-design` | Database schema design (optional, `pack-backend`) |
-| `packs/pack-backend/skills/api-patterns` | API design patterns (optional, `pack-backend`) |
+| Database schema design | Use `patterns-reference.md`. <!-- contract:ignore -->If `pack-backend` is installed, see `packs/pack-backend/skills/database-design`.<!-- /contract:ignore --> |
+| API design patterns | Use `patterns-reference.md`. <!-- contract:ignore -->If `pack-backend` is installed, see `packs/pack-backend/skills/api-patterns`.<!-- /contract:ignore --> |
 | `skills/deployment-procedures` | Deployment architecture |
 
 ---

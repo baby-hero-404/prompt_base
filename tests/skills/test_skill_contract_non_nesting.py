@@ -66,6 +66,25 @@ class SkillContractNonNestingTest(unittest.TestCase):
         errors, _ = skill_contract.validate_contracts(self.root)
         self.assertEqual(errors, [])
 
+    def test_backticked_skill_name_and_separate_delegation_clause_fail(self):
+        body = 'Use the `build-skill` skill.'
+        for instruction in (body, f'Ask the user to confirm; {body}', '2. `/build-skill`'):
+            with self.subTest(instruction=instruction):
+                write_skill(self.root, 'skills/core-orch', 'name: core-orch', instruction)
+                errors, _ = skill_contract.validate_contracts(self.root)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("delegates to user-invoked skill 'build-skill'", errors[0])
+
+    def test_nested_commands_inside_tilde_fence_are_ignored(self):
+        write_skill(self.root, 'skills/core-orch', 'name: core-orch', '~~~markdown\nUse `/build-skill`.\n~~~')
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertEqual(errors, [])
+
+    def test_duplicate_skill_id_across_core_and_pack_fails(self):
+        write_skill(self.root, 'packs/pack-web/skills/helper-discipline', 'name: helper-discipline', 'Duplicate.')
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertEqual(errors, ["ERROR: Duplicate skill 'helper-discipline' in core and pack-web."])
+
     def test_core_to_pack_mandatory_reference_fails(self):
         write_skill(
             self.root,
@@ -84,6 +103,20 @@ class SkillContractNonNestingTest(unittest.TestCase):
             any("Core skill 'core-orch' has required reference to pack skill 'ux-ui-pro-max'" in e for e in errors),
             errors,
         )
+
+    def test_core_optional_pack_references_must_be_ignored_explicitly(self):
+        write_skill(self.root, 'packs/pack-web/skills/web', 'name: web', 'Design guidance.')
+        for instruction in (
+            'Apply the `web` skill.',
+            'Run `/web` for the next step.',
+            'Read `packs/pack-web/skills/web/SKILL.md` for the next step.',
+            'Follow the [web guide](../packs/pack-web/skills/web/SKILL.md).',
+        ):
+            with self.subTest(instruction=instruction):
+                write_skill(self.root, 'skills/core-orch', 'name: core-orch', instruction)
+                errors, _ = skill_contract.validate_contracts(self.root)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("has required reference to pack skill 'web'", errors[0])
 
     def test_cross_pack_required_fails_while_optional_pointer_with_local_fallback_passes(self):
         write_skill(

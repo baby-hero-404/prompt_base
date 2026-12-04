@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -215,7 +216,9 @@ class LegacyTest(InstallTestCase):
         # Core-only first run: none of the three modified/extra trees may be deleted
         res1 = self.run_install("claude")
         self.assertEqual(snap(), before)
-        self.assertIn(".claude/skills/beta", res1["skipped"])
+        self.assertEqual(set(res1["skipped"]), {
+            ".claude/skills/beta", ".claude/skills/python-best-practices", ".claude/skills/web-ui",
+        })
 
         # Selected-pack install + reinstall: still preserved, skipped, and absent from ownership record
         res2 = self.run_install("claude", packs="web,backend")
@@ -244,6 +247,25 @@ class LegacyTest(InstallTestCase):
             write(h3 / ".claude/skills/web-ui/helper.py", "print('upstream')\n")
             install.install("claude", h3, self.repo)  # core-only deselects complete legacy web-ui
             self.assertFalse((h3 / ".claude/skills/web-ui").exists())
+
+    def test_archived_pack_metadata_is_excluded_from_legacy_tree_comparison(self):
+        archived = self.repo / "archive/skills/parked-ui"
+        write(archived / "SKILL.md", "formerly shipped\n")
+        write(archived / ".origin-pack", "pack-web\n")
+        write(self.home / ".claude/ARCHITECTURE.md", "legacy marker\n")
+        installed = write(self.home / ".claude/skills/parked-ui/SKILL.md", "formerly shipped\n")
+        self.run_install("claude")
+        self.assertFalse(installed.parent.exists())
+
+    def test_migration_preserves_skills_under_a_symlinked_legacy_directory(self):
+        shared_skills = self.home / "shared-skills"
+        existing = write(shared_skills / "beta/SKILL.md", "---\nname: beta\n---\n")
+        write(self.home / ".codex/ARCHITECTURE.md", "legacy marker\n")
+        (self.home / ".codex/skills").symlink_to(shared_skills, target_is_directory=True)
+        result = self.run_install("codex")
+        self.assertTrue(existing.is_file())
+        self.assertIn(".codex/skills/beta", result["skipped"])
+        self.assertTrue((self.home / ".agents/skills/beta/SKILL.md").is_file())
 
 
 class PackTest(InstallTestCase):
@@ -289,6 +311,34 @@ class PackTest(InstallTestCase):
 
 
 class RepoTest(unittest.TestCase):
+    def test_make_install_rejects_unknown_pack_before_copying_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            proc = subprocess.run(
+                ["make", "install-codex", "PACKS=nonexistent"], cwd=ROOT,
+                env={**os.environ, "HOME": tmp}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0, proc.stdout)
+            self.assertIn("unknown pack(s): nonexistent", proc.stderr)
+            self.assertEqual(list(home.iterdir()), [])
+
+    def test_parallel_make_install_records_all_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            proc = subprocess.run(
+                ["make", "-j3", "install", "PACKS=web, backend"], cwd=ROOT,
+                env={**os.environ, "HOME": tmp}, capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            record = json.loads((home / install.RECORD).read_text())
+            self.assertEqual(set(record["tools"]), set(install.RULES))
+            self.assertEqual(record["packs"], ["web", "backend"])
+            for tool, paths in record["tools"].items():
+                with self.subTest(tool=tool):
+                    skills = install.skills_dir(tool)
+                    self.assertIn(f"{skills}/ux-ui-pro-max", paths)
+                    self.assertIn(f"{skills}/python-best-practices", paths)
+
     def test_real_repo_installs_into_a_temporary_home(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -310,7 +360,6 @@ class RepoTest(unittest.TestCase):
             self.assertFalse((home / ".claude/skills/pdf-report-writing").exists())
 
     def test_specialty_pack_rewrites_pdf_command_and_runs_in_temp_home(self):
-        import subprocess
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             result = install.install("claude", home, packs="specialty")
