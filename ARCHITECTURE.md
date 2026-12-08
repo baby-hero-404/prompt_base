@@ -75,6 +75,7 @@ prompt_base/
    - `.md` files get repo paths rewritten to installed ones (`tools/` → `~/.agents/tools/`, `skills/` and `packs/pack-*/skills/` → that tool's skills folder).
    - **First run without a record** (upgrade from the old whole-folder installer): requires positive legacy Prompt Base evidence in the tool home and removes pre-existing skill directories only when their entire tree matches a known Prompt Base version. The installer reports preserved same-name legacy skills, including skills under symlinked directories or from unselected packs. It never removes `~/.claude/projects` (transcripts) or untracked files.
 3. **`scripts/install_settings.py` / `install_gemini_hooks.py`** merge hook entries into the user's settings, keeping the user's own entries.
+4. **`scripts/install_dev_tools.py`** runs after the core install. It presents an optional checklist, resolves existing commands, and installs missing tools from the pinned catalog. Launchers under `~/.agents/prompt_base/dev-tools/bin/` apply privacy settings. The integration script merges missing RTK and Headroom entries and makes the local checks discoverable. [Optional developer tools](docs/developer-tools.md)
 
 ---
 
@@ -227,6 +228,7 @@ See the [Skills Guide](docs/skills-guide.md).
 | ---- | ---------- | ---- |
 | `AGENTS.md` | `scripts/render_rules.py`, `CLAUDE.md`, `tests/install/test_render_rules.py` | Single rules source; the Layout block keeps its markers and one column per tool. |
 | `scripts/install.py` | `scripts/render_rules.py` (`SKILLS_DIRS`, `rewrite_paths`), `Makefile` (`PACKS` targets), `README.md`, `tests/install/test_install.py` | Install paths, persistent `"packs"` selection, and complete-tree legacy ownership must stay in sync. |
+| `scripts/install_dev_tools.py` | `Makefile`, `scripts/dev_tools.json`, `scripts/dev_tool_integrations.py`, `docs/developer-tools.md`, `tests/install/test_install_dev_tools.py` | Keep checklist choices, release checksums, launchers, and documented privacy settings in sync. |
 | `registry.min.json` | `skills/*/SKILL.md` and `packs/pack-*/skills/*/SKILL.md` frontmatter (`make registry`) | Build artifact for lint, trigger test, contract, golden eval coverage, and usage report; not installed. |
 | `scripts/skill_contract.py` | `AGENTS.md` (Non-Nesting Invariant), `packs/*/pack.json`, `tests/skills/test_skill_contract_non_nesting.py` | Enforces non-nesting (including inline-backticked commands) and pack install-scope boundaries. |
 | `skills/init-memory/templates/GLOSSARY.md` | `skills/init-memory/SKILL.md`, `skills/project-memory/SKILL.md`, `skills/domain-modeling/SKILL.md`, `skills/grill-with-docs/SKILL.md`, `skills/wait-what/SKILL.md` | Shared Ubiquitous Language specification across memory and alignment skills. |

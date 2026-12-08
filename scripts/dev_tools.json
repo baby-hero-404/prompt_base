@@ -1,0 +1,81 @@
+{
+  "groups": [
+    ["Python environments", "isolated Python installations and tool execution", ["uv"]],
+    ["Search and navigation", "find files, inspect JSON, and match syntax", ["rg", "fd", "jq", "ast-grep"]],
+    ["Agent context", "compress terminal output, manage context, and map code relationships", ["rtk", "headroom", "graphify"]],
+    ["Security checks", "detect secrets and scan dependencies, containers, and source code", ["gitleaks", "trivy", "semgrep"]],
+    ["Commit checks", "run a repository's configured Git checks", ["pre-commit"]]
+  ],
+  "packages": {
+    "ast-grep": "ast-grep-cli==0.51.3",
+    "headroom": "headroom-ai[mcp]==0.45.0",
+    "graphify": "graphifyy==0.9.127",
+    "semgrep": "semgrep==1.188.0",
+    "pre-commit": "pre-commit==4.6.2"
+  },
+  "releases": {
+    "uv": {
+      "repo": "astral-sh/uv", "tag": "0.13.13",
+      "assets": {
+        "linux-x86_64": ["uv-x86_64-unknown-linux-musl.tar.gz", "926d1122d4033fc7ff0d710d65430d98fdb2fad1fd527ee7fb78ad244910a271"],
+        "linux-aarch64": ["uv-aarch64-unknown-linux-musl.tar.gz", "f6eab0649a3544e687ef5ecacac27130054fbbb53251f9bc97302bd10cd95fbe"],
+        "darwin-x86_64": ["uv-x86_64-apple-darwin.tar.gz", "3d03adbdd9f943190a6cc21042396d084f5389a2f2fdeea947616ed8f39d90f5"],
+        "darwin-aarch64": ["uv-aarch64-apple-darwin.tar.gz", "9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5"]
+      }
+    },
+    "rg": {
+      "repo": "BurntSushi/ripgrep", "tag": "16.0.0",
+      "assets": {
+        "linux-x86_64": ["ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz", "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0"],
+        "linux-aarch64": ["ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz", "374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110"],
+        "darwin-x86_64": ["ripgrep-16.0.0-x86_64-apple-darwin.tar.gz", "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"],
+        "darwin-aarch64": ["ripgrep-16.0.0-aarch64-apple-darwin.tar.gz", "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"]
+      }
+    },
+    "fd": {
+      "repo": "sharkdp/fd", "tag": "v10.5.2",
+      "assets": {
+        "linux-x86_64": ["fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz", "7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694"],
+        "linux-aarch64": ["fd-v10.5.2-aarch64-unknown-linux-musl.tar.gz", "63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a"],
+        "darwin-x86_64": ["fd-v10.5.2-x86_64-apple-darwin.tar.gz", "0f02e6000a8c896cd254cf4dccc7da1e604e77a32c6783609eed5e4cb07785e3"],
+        "darwin-aarch64": ["fd-v10.5.2-aarch64-apple-darwin.tar.gz", "81bf98a16d3d7230e4a9123fcede243d71ea31a577113476ed43f1cdf4773162"]
+      }
+    },
+    "jq": {
+      "repo": "jqlang/jq", "tag": "jq-1.8.2",
+      "assets": {
+        "linux-x86_64": ["jq-linux-amd64", "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f"],
+        "linux-aarch64": ["jq-linux-arm64", "8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309"],
+        "darwin-x86_64": ["jq-macos-amd64", "e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0"],
+        "darwin-aarch64": ["jq-macos-arm64", "2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e"]
+      }
+    },
+    "rtk": {
+      "repo": "rtk-ai/rtk", "tag": "v1.3.0",
+      "assets": {
+        "linux-x86_64": ["rtk-x86_64-unknown-linux-musl.tar.gz", "cdef84131115926a1a9c42aa4ec24cdadfac430d757f90424d3c07876aa83163"],
+        "linux-aarch64": ["rtk-aarch64-unknown-linux-musl.tar.gz", "82c3f2e3e60dc11f7e2c55656ca262fd52108ebe521f5cd3cae90c6a17691dc9"],
+        "darwin-x86_64": ["rtk-x86_64-apple-darwin.tar.gz", "c60a043078b119053d9ddad781778007f1483e78e567900a3218dc5a48b6ee2f"],
+        "darwin-aarch64": ["rtk-aarch64-apple-darwin.tar.gz", "f815ede4d19294150fb4d5cd6be337a2007ac621b8d3f669f5c9dce7996ef134"]
+      }
+    },
+    "gitleaks": {
+      "repo": "gitleaks/gitleaks", "tag": "v8.30.1",
+      "assets": {
+        "linux-x86_64": ["gitleaks_8.30.1_linux_x64.tar.gz", "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"],
+        "linux-aarch64": ["gitleaks_8.30.1_linux_arm64.tar.gz", "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"],
+        "darwin-x86_64": ["gitleaks_8.30.1_darwin_x64.tar.gz", "dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709"],
+        "darwin-aarch64": ["gitleaks_8.30.1_darwin_arm64.tar.gz", "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5"]
+      }
+    },
+    "trivy": {
+      "repo": "aquasecurity/trivy", "tag": "v0.77.0",
+      "assets": {
+        "linux-x86_64": ["trivy_0.77.0_Linux-64bit.tar.gz", "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"],
+        "linux-aarch64": ["trivy_0.77.0_Linux-ARM64.tar.gz", "fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595"],
+        "darwin-x86_64": ["trivy_0.77.0_macOS-64bit.tar.gz", "80418b41b3371b2013a28d438f6051e0d430ba6619a71efb4bcb423b367fdfd7"],
+        "darwin-aarch64": ["trivy_0.77.0_macOS-ARM64.tar.gz", "83a0ed9b360e31c07b9bdfed3dadea01136f83fbe3b7f6f57112b2aa033783c5"]
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@
   1. *Rules*: `AGENTS.md`, always in context, rendered per tool into a marked block.
   2. *Skills*: descriptions always in context; body loaded on match or when run by name (progressive disclosure, no registry lookup at run time).
 - **Global vs per project:** the framework is global and impersonal; preferences go in user-local `~/.agents/personal.md`; memory and project rules live in each project.
-- **Ownership-based install:** only paths recorded in `~/.agents/prompt_base/installed.json` are replaced or removed; user files outside the markers or not recorded are never touched.
+- **Ownership-based install.** Core installs replace only paths in `~/.agents/prompt_base/installed.json` or the marked rules block. The optional developer tools installer manages its own launchers and adds agent entries only when absent.
 - **Grilling Protocol (R5):** For complex build/design tasks, walk the decision tree via `grilling`, verify terminology against `docs/ai/GLOSSARY.md`, and write an OpenSpec set (`docs/openspecs/<task>/`) before coding.
 - **Sole Plan Standard:** An OpenSpec set under `docs/openspecs/<task>/` is the only plan artifact (`tasks.md` checkboxes track state).
 - **5-Tier Verification Pipeline:** Tier 1 (Lint) -> Tier 2 (Trigger Test) -> Tier 0 (Contract) -> Tier 3 (Golden Eval) -> Tier 4 (Journal).

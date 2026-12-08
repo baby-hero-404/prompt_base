@@ -11,7 +11,9 @@ make install                              # core methodology & governance skills
 make install PACKS=web,backend            # add optional domain packs (web, backend, mobile, specialty, or all)
 ```
 
-Re-run `make install` after `git pull` to update. Selected packs are persisted in `~/.agents/prompt_base/installed.json`, so subsequent bare `make install` calls keep your chosen packs (`PACKS=none` clears them). Python 3.9+ and `make` are the only requirements.
+Re-run `make install` after `git pull` to update. Selected packs are persisted in `~/.agents/prompt_base/installed.json`, so subsequent bare `make install` calls keep your chosen packs (`PACKS=none` clears them). The core installation requires Python 3.9+ and `make`.
+
+In a terminal, `make install` also opens a checklist for optional search, context, security, commit, and Python tools. Toggle any preselected tool before confirming. Use `DEV_TOOLS=yes` to select all or `DEV_TOOLS=no` to skip. See [Optional developer tools](docs/developer-tools.md) for purposes, compatibility, and privacy settings.
 
 ### What install writes
 
@@ -132,6 +134,7 @@ Skills are modular knowledge packages that the AI loads on-demand based on user 
 ## 🔗 Documentation
 
 - [Architecture](ARCHITECTURE.md): how the system works, install model, file dependencies.
+- [Optional developer tools](docs/developer-tools.md) explains each tool and how installation and privacy settings work.
 - [Component Guide](docs/components.md): rules, skills and the skill loading protocol.
 - [Rules (AGENTS.md)](AGENTS.md): the global rules and request classification.
 - [Skills Guide](docs/skills-guide.md): building and customizing your own skills.

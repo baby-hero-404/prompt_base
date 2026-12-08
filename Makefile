@@ -131,8 +131,12 @@ install-codex: install-agents
 	@python3 scripts/install.py codex $(PACKS_FLAG)
 
 # Install for all supported assistants in order because they share one ownership record.
+DEV_TOOLS ?= ask
+DEV_TOOLS_ARG := '$(subst ','"'"',$(DEV_TOOLS))'
+
 install:
 	@$(MAKE) -j1 install-gemini install-claude install-codex
+	@python3 scripts/install_dev_tools.py $(DEV_TOOLS_ARG)
 
 # --- Context memory engine (opt-in) ---
 
