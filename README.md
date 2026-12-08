@@ -7,13 +7,14 @@ Prompt Base is a framework of global rules and skills for AI coding assistants: 
 ```bash
 git clone https://github.com/baby-hero-404/prompt_base
 cd prompt_base
-make install                              # core methodology & governance skills (all three tools)
-make install PACKS=web,backend            # add optional domain packs (web, backend, mobile, specialty, or all)
+make install                              # all skills; terminal checklist for developer tools
+make install PACKS=web,backend            # core skills plus the web and backend packs
+make install PACKS=none DEV_TOOLS=no       # core skills only
 ```
 
-Re-run `make install` after `git pull` to update. Selected packs are persisted in `~/.agents/prompt_base/installed.json`, so subsequent bare `make install` calls keep your chosen packs (`PACKS=none` clears them). The core installation requires Python 3.9+ and `make`.
+Re-run `make install` after `git pull` to update the full installation. Use `PACKS=` to reuse the selection saved in `~/.agents/prompt_base/installed.json`. The core installation requires Python 3.9+ and `make`.
 
-In a terminal, `make install` also opens a checklist for optional search, context, security, commit, and Python tools. Toggle any preselected tool before confirming. Use `DEV_TOOLS=yes` to select all or `DEV_TOOLS=no` to skip. See [Optional developer tools](docs/developer-tools.md) for purposes, compatibility, and privacy settings.
+In a terminal, `make install` opens a checklist for the developer tools, all preselected; toggle any tool before confirming. Use `DEV_TOOLS=yes` to select all without prompting or `DEV_TOOLS=no` to skip that stage. Without a terminal the stage is skipped unless `DEV_TOOLS=yes`. See [Optional developer tools](docs/developer-tools.md) for purposes, compatibility, and privacy settings.
 
 ### What install writes
 

@@ -58,7 +58,7 @@ prompt_base/
 
 ## 📦 Install Model
 
-`make install` = `install-agents` + `install-gemini` + `install-claude` + `install-codex` (pass `PACKS=web,backend,mobile,specialty` or `PACKS=all` to include optional packs, `PACKS=none` to clear; omitting `PACKS` preserves the selection stored in `~/.agents/prompt_base/installed.json`).
+`make install` installs the shared runtime and all skills for Antigravity, Claude Code, and Codex, then offers a developer tool checklist in a terminal. Pass `PACKS=web,backend` to choose packs, `PACKS=none` for core skills only, or `PACKS=` to reuse the saved selection. Individual assistant targets such as `make install-codex` reuse the saved selection when `PACKS` is omitted.
 
 | | Claude Code | Antigravity | Codex CLI |
 |---|---|---|---|
@@ -215,7 +215,7 @@ Own-change leftovers go to `/cleanup`.
 ### Extending Prompt Base Itself
 
 ```
-/create-skill (or make new-skill) → write SKILL.md → make skill-check → make registry → make verify → make install
+/create-skill (or make new-skill) → write SKILL.md → make skill-check → make registry → make verify → make install PACKS= DEV_TOOLS=no
 ```
 
 See the [Skills Guide](docs/skills-guide.md).

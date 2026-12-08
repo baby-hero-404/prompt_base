@@ -127,7 +127,7 @@ def main():
         return
 
     print("📦 Installing to ~/.claude and ~/.gemini...")
-    result = subprocess.run(["make", "-C", FRAMEWORK_ROOT, "install"])
+    result = subprocess.run(["make", "-C", FRAMEWORK_ROOT, "install", "PACKS=", "DEV_TOOLS=no"])
     if result.returncode != 0:
         sys.exit("❌ `make install` failed — registry was updated but local installs may be stale.")
 

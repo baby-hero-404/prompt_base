@@ -96,9 +96,8 @@ eval-all:
 
 # Install/Update shared runtime locally to ~/.agents
 # Canonical home for shared tools, trust list, memory store and the install record.
-PACKS ?=
-PACKS_ARG := '$(subst ','"'"',$(PACKS))'
-PACKS_FLAG := $(if $(strip $(PACKS)),--packs $(PACKS_ARG),)
+PACKS_ARG = '$(subst ','"'"',$(PACKS))'
+PACKS_FLAG = $(if $(strip $(PACKS)),--packs $(PACKS_ARG),)
 
 install-agents:
 	@python3 scripts/install.py --check-packs $(PACKS_ARG)
@@ -108,8 +107,7 @@ install-agents:
 	@echo "Shared ~/.agents runtime complete."
 
 # Each install renders AGENTS.md into the tool's rules file (inside prompt-base markers) and
-# copies core skills (plus optional domain packs via PACKS=web,backend,mobile,specialty or PACKS=all;
-# omitting PACKS preserves the selection recorded in ~/.agents/prompt_base/installed.json).
+# copies core skills and selected packs. An empty PACKS preserves the recorded selection.
 # Only paths recorded in ~/.agents/prompt_base/installed.json are replaced or removed; the user's
 # own skills, agents and rules are left alone (scripts/install.py).
 # Optional personal layer: ~/.agents/personal.md (template: docs/personal-template.md).
@@ -134,8 +132,9 @@ install-codex: install-agents
 DEV_TOOLS ?= ask
 DEV_TOOLS_ARG := '$(subst ','"'"',$(DEV_TOOLS))'
 
+install: PACKS ?= all
 install:
-	@$(MAKE) -j1 install-gemini install-claude install-codex
+	@$(MAKE) -j1 install-gemini install-claude install-codex PACKS=$(PACKS_ARG)
 	@python3 scripts/install_dev_tools.py $(DEV_TOOLS_ARG)
 
 # --- Context memory engine (opt-in) ---

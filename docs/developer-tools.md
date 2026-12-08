@@ -1,13 +1,13 @@
 # Optional developer tools
 
-Run `make install` in a terminal to see a grouped checklist. All tools start selected. Enter one or more numbers to toggle individual tools, then press Enter to confirm. Enter `n` to skip the checklist. The installer checks the selected commands first and downloads only missing tools. Existing installations stay in place.
+In a terminal, `make install` opens a checklist of developer tools, all preselected. Without a terminal the stage is skipped unless you pass `DEV_TOOLS=yes`. The installer checks the selected commands first and downloads missing tools. Existing installations stay in place.
 
 ```sh
 make install DEV_TOOLS=yes   # Select all tools without prompting
-make install DEV_TOOLS=no    # Install Prompt Base only
+make install DEV_TOOLS=no    # Skip the developer tool stage
 ```
 
-With no terminal, the optional stage is skipped unless you pass `DEV_TOOLS=yes`. Domain packs are selected separately through `PACKS`.
+In the checklist, enter numbers to toggle tools, press Enter to confirm, or enter `n` to skip. `PACKS` controls the domain skill selection separately.
 
 ## What each tool helps with
 

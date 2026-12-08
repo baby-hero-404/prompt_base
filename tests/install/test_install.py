@@ -275,7 +275,7 @@ class PackTest(InstallTestCase):
         self.assertTrue((self.home / ".claude/skills/web-ui/SKILL.md").is_file())
         self.assertFalse((self.home / ".claude/skills/python-best-practices").exists())
 
-        # Simulate /create-skill adding a core skill and running bare `make install` (packs=None)
+        # Simulate /create-skill adding a core skill and reinstalling the recorded packs.
         write(self.repo / "skills/gamma/SKILL.md", "---\nname: gamma\n---\n")
         res2 = self.run_install("claude")
         self.assertEqual(res2["packs"], ["web"])
@@ -311,6 +311,17 @@ class PackTest(InstallTestCase):
 
 
 class RepoTest(unittest.TestCase):
+    def test_make_install_defaults_to_all_packs_and_developer_tool_checklist(self):
+        env = {key: value for key, value in os.environ.items()
+               if key not in {"PACKS", "DEV_TOOLS", "MAKEFLAGS"}}
+        proc = subprocess.run(
+            ["make", "-n", "install"], cwd=ROOT, env=env, capture_output=True, text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        for tool in install.RULES:
+            self.assertIn(f"scripts/install.py {tool} --packs 'all'", proc.stdout)
+        self.assertIn("scripts/install_dev_tools.py 'ask'", proc.stdout)
+
     def test_make_install_rejects_unknown_pack_before_copying_runtime(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -326,7 +337,7 @@ class RepoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             proc = subprocess.run(
-                ["make", "-j3", "install", "PACKS=web, backend"], cwd=ROOT,
+                ["make", "-j3", "install", "PACKS=web, backend", "DEV_TOOLS=no"], cwd=ROOT,
                 env={**os.environ, "HOME": tmp}, capture_output=True, text=True,
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

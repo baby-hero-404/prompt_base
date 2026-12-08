@@ -24,7 +24,7 @@
 ## Repository Map
 - `AGENTS.md`: Global rules (single source); `CLAUDE.md`: `@AGENTS.md`
 - `ARCHITECTURE.md`: Architecture, install model, file dependency matrix
-- `skills/`: Core skills (installed by default); `packs/`: optional domain packs (`PACKS=...`); `agents/`: optional subagents (installed)
+- `skills/`: Core skills (installed by default); `packs/`: optional domain packs (`make install` installs all; narrow with `PACKS=...`); `agents/`: optional subagents (installed)
 - `tools/`: Shared runtime (memory, trust, verify gate) → `~/.agents/tools/`
 - `scripts/`: Installer, rules renderer, gates, registry generator, usage report, archive (not installed)
 - `tests/`, `tools/tests/`: Unit tests (`make test`)
