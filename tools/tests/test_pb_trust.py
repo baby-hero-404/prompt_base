@@ -43,6 +43,18 @@ class TrustTests(unittest.TestCase):
         pb_trust.add(self.proj)
         self.assertTrue(pb_trust.is_trusted(self.proj / "sub"))
 
+    def test_nested_repository_needs_its_own_approval(self):
+        (self.proj / ".git").mkdir()
+        nested = self.proj / "vendor" / "inner"
+        (nested / ".git").mkdir(parents=True)
+        (nested / "src").mkdir()
+        pb_trust.add(self.proj)
+        self.assertTrue(pb_trust.is_trusted(self.proj / "sub"))
+        self.assertFalse(pb_trust.is_trusted(nested))
+        self.assertFalse(pb_trust.is_trusted(nested / "src"))
+        pb_trust.add(nested)
+        self.assertTrue(pb_trust.is_trusted(nested / "src"))
+
     def test_sibling_with_same_prefix_is_not_trusted(self):
         pb_trust.add(self.proj)
         other = Path(self.tmp.name) / "proj-evil"

@@ -73,6 +73,16 @@ class MemoryStaleTests(unittest.TestCase):
             run(root, "--update")
             self.assertEqual(run(root).returncode, 0)
 
+    def test_recorded_trigger_that_was_deleted_is_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_project(tmp, triggers=("ARCHITECTURE.md", "Makefile"),
+                                files={"ARCHITECTURE.md": "a", "Makefile": "b"})
+            run(root, "--update")
+            (root / "Makefile").unlink()
+            r = run(root)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("Makefile", r.stdout)
+
     def test_missing_manifest_is_reported_not_crash(self):
         with tempfile.TemporaryDirectory() as tmp:
             r = run(make_project(tmp, manifest=False))

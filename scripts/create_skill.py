@@ -9,12 +9,12 @@ import json
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from generate_registry import build_registry
+from generate_registry import build_registry, parse_frontmatter
 
 FRAMEWORK_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL_TEMPLATE = """---
 name: {name}
-description: "{description}"
+description: {description}
 allowed-tools: Read, Write, Edit, Glob, Grep{eval_line}
 reviewed: {reviewed}
 ---
@@ -97,8 +97,13 @@ def main():
     description = args.description or f"TODO: describe when to use {slug}. Triggers on: keyword."
     title = slug.replace("-", " ").title()
     eval_line = "\neval: required" if args.eval else ""
-    content = SKILL_TEMPLATE.format(name=slug, description=description, title=title, eval_line=eval_line,
+    content = SKILL_TEMPLATE.format(name=slug, description=json.dumps(description, ensure_ascii=False), title=title, eval_line=eval_line,
                                     reviewed=date.today().isoformat())
+
+    try:  # a description that breaks the frontmatter must stop us before anything is written
+        parse_frontmatter(content, f"{slug}/SKILL.md")
+    except ValueError as err:
+        sys.exit(f"❌ {err}")
 
     if args.dry_run:
         print(f"[dry-run] Would create {skill_dir}/SKILL.md:\n{content}")

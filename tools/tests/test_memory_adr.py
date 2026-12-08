@@ -47,6 +47,15 @@ class MemoryAdrTests(unittest.TestCase):
         self.assertIn("No server needed", text)
         self.assertIn("docs/ai/adr/", r.stdout)
 
+    def test_unusable_database_still_writes_markdown_once(self):
+        blocker = Path(self._tmp.name) / "not-a-directory"
+        blocker.write_text("file where the memory directory should be")
+        args = ("--title", "Use sqlite", "--decision", "Pick sqlite", "--rationale", "No server needed")
+        for _ in range(2):
+            r = run_tool(self.root, *args, memory_dir=str(blocker))
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.adr_files()), 1)
+
     def test_json_stdin_handles_quotes_and_newlines(self):
         payload = json.dumps({"title": 'Quote "x"', "decision": "line1\nline2", "rationale": "it's fine"})
         r = run_tool(self.root, "--json", stdin=payload, memory_dir=self.mem)

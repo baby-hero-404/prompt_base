@@ -5,6 +5,7 @@ import yaml
 from datetime import date
 from pathlib import Path
 
+from frontmatter import body_after_frontmatter, split_frontmatter
 from skill_usage import review_date
 
 KNOWN_TOOLS = {"Read", "Write", "Edit", "Glob", "Grep", "Bash", "Agent", "RunCommand", "CreateFile"}
@@ -21,18 +22,18 @@ def lint_skill(skill_dir, registry_data, pre_gen=False):
     with open(skill_md, 'r') as f:
         content = f.read()
 
-    if not content.startswith('---'):
-        return [f"Missing YAML frontmatter in {skill_dir.name}"], []
-
-    end_frontmatter = content.find('---', 3)
-    if end_frontmatter == -1:
+    frontmatter_str = split_frontmatter(content)
+    if frontmatter_str is None:
+        if not content.startswith('---'):
+            return [f"Missing YAML frontmatter in {skill_dir.name}"], []
         return [f"Unclosed YAML frontmatter in {skill_dir.name}"], []
 
-    frontmatter_str = content[3:end_frontmatter]
     try:
         fm = yaml.safe_load(frontmatter_str)
     except yaml.YAMLError as e:
         return [f"Invalid YAML in {skill_dir.name}: {e}"], []
+    if not isinstance(fm, dict):
+        return [f"Frontmatter must be a mapping in {skill_dir.name}"], []
 
     name = fm.get('name')
     if name != skill_dir.name:
@@ -54,7 +55,7 @@ def lint_skill(skill_dir, registry_data, pre_gen=False):
             if t not in KNOWN_TOOLS:
                 errors.append(f"Unknown tool '{t}' in allowed-tools of {skill_dir.name}")
 
-    body = content[end_frontmatter+3:].strip()
+    body = body_after_frontmatter(content).strip()
     lines = body.split('\n')
     
     if len(lines) > 300:

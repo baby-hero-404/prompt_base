@@ -8,6 +8,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from frontmatter import split_frontmatter
+
 try:
     import yaml
 except ImportError:
@@ -20,14 +22,16 @@ IMPERATIVE_RE = re.compile(
 )
 USER_DIRECTED_RE = re.compile(
     r"(?:\b(?:tell|ask)\s+the\s+user\s+to\b|\bthe\s+user\s+(?:can\s+)?runs?\b"
-    r"|\bonly\s+for\s+projects\s+that\s+ran\b|\b(?:suggest|mention)\s+`?/[a-z0-9-]+)",
+    r"|\bonly\s+for\s+projects\s+that\s+ran\b|\b(?:suggest|mention)\s+`?[/$][a-z0-9-]+)",
     re.IGNORECASE,
 )
-SLASH_REF_RE = re.compile(r"(?:^|[\s`(])/([a-z0-9-]+)(?=[\s`),.;:!?]|$)")
-BARE_SLASH_STEP_RE = re.compile(r"(?:(?:[-+*]|\d+[.)])\s+)?`?/[a-z0-9-]+`?")
+# Skills are called as /name (Claude Code, Antigravity) or $name (Codex).
+SLASH_REF_RE = re.compile(r"(?:^|[\s`(])[/$]([a-z0-9-]+)(?=[\s`),.;:!?]|$)")
+BARE_SLASH_STEP_RE = re.compile(r"(?:(?:[-+*]|\d+[.)])\s+)?`?[/$][a-z0-9-]+`?")
 SKILL_REF_RE = re.compile(r"(?<![\w-])([a-z0-9][a-z0-9-]*)`?\s+(skill|agent)\b", re.IGNORECASE)
 POSSESSIVE_SKILL_RE = re.compile(r"(?<![\w-])([a-z0-9][a-z0-9-]*)`?\s+skill's\b", re.IGNORECASE)
 PACK_PATH_RE = re.compile(r"\bpacks/(pack-[a-z0-9-]+)/skills/([a-z0-9-]+)(?![\w-])")
+LIST_CONTINUATION_RE = re.compile(r"[\s`]*(?:[,/]|\bor\b|\band\b)\s*`?[/$][a-z0-9-]+`?")
 FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 
 
@@ -59,12 +63,9 @@ def extract_clean_content(content: str) -> str:
 
 def parse_frontmatter(content: str) -> dict:
     """Parse YAML frontmatter using PyYAML when available, else simple fallback."""
-    if not content.startswith("---"):
+    fm_str = split_frontmatter(content)
+    if fm_str is None:
         return {}
-    end_fm = content.find("---", 3)
-    if end_fm == -1:
-        return {}
-    fm_str = content[3:end_fm]
     if yaml is not None:
         try:
             loaded = yaml.safe_load(fm_str)
@@ -99,6 +100,20 @@ def iter_skill_dirs(root_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
+def agent_directed_text(clause: str) -> str:
+    """The clause without the user-directed instruction. "Tell the user to run /x" exempts /x only:
+    anything the agent is told to do around it, with or without a comma, is still checked."""
+    match = USER_DIRECTED_RE.search(clause)
+    if not match:
+        return clause
+    tail = clause[match.start():]
+    refs = [m for m in (SLASH_REF_RE.search(tail), SKILL_REF_RE.search(tail)) if m]
+    rest = tail[min(refs, key=lambda m: m.start()).end():] if refs else ""
+    while (more := LIST_CONTINUATION_RE.match(rest)):  # "/a / /b" or "/a or /b": the same user instruction
+        rest = rest[more.end():]
+    return clause[:match.start()] + " " + rest
+
+
 def find_nesting_violations(
     skill_name: str, clean_body: str, user_invoked: set[str]
 ) -> list[str]:
@@ -110,8 +125,8 @@ def find_nesting_violations(
             continue
         bare_step = BARE_SLASH_STEP_RE.fullmatch(line)
         clauses = [line] if bare_step else re.split(r";\s+|(?<=[.!?])\s+", line)
-        for clause in clauses:
-            if USER_DIRECTED_RE.search(clause) or not (bare_step or IMPERATIVE_RE.search(clause)):
+        for clause in (agent_directed_text(raw) for raw in clauses):
+            if not (bare_step or IMPERATIVE_RE.search(clause)):
                 continue
             possessives = {m[1].lower() for m in POSSESSIVE_SKILL_RE.finditer(clause)}
             candidates = set(SLASH_REF_RE.findall(clause))

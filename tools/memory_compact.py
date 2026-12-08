@@ -10,6 +10,7 @@ logged to .ai-memory/engine.log and the hook still exits 0 with empty
 stdout (REQ-004).
 """
 
+import hashlib
 import json
 import os
 import re
@@ -51,7 +52,8 @@ def _render_rollup(transcript_text: str, session_id, created_at: str) -> str:
     return (
         f"# Session rollup — {created_at}\n\n"
         f"- Session ID: {session_id or 'unknown'}\n"
-        f"- Transcript length: {len(stripped)} chars\n\n"
+        f"- Transcript length: {len(stripped)} chars\n"
+        f"- Transcript sha256: {hashlib.sha256(stripped.encode('utf-8')).hexdigest()}\n\n"
         f"## Preview\n\n{preview}\n"
     )
 
@@ -120,21 +122,70 @@ def _read_transcript_text(transcript_path: str) -> str:
     return "\n".join(parts)
 
 
+def _open_db(root: str):
+    """The derived index, or None when SQLite cannot be opened: markdown is the source of truth."""
+    try:
+        return me.init_db(root)
+    except Exception as exc:
+        me._log(root, f"memory_compact: index unavailable, writing markdown only: {exc}")
+        return None
+
+
+def _comparable(markdown: str) -> str:
+    """Markdown without the generated timestamps, to recognise the same content captured twice.
+    Only the header is touched: a `- Date:` line inside a decision or rationale is content."""
+    out, in_body = [], False
+    for number, line in enumerate(markdown.splitlines()):
+        in_body = in_body or line.startswith("## ")
+        if not in_body and (line.startswith("- Date:") or (number == 0 and line.startswith("# Session rollup — "))):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def _markdown_duplicate(out_dir: str, rendered_content: str):
+    """Existing file in out_dir with the same content apart from timestamps, or None."""
+    wanted = _comparable(rendered_content)
+    for path in sorted(Path(out_dir).glob("*.md")) if Path(out_dir).is_dir() else []:
+        try:
+            if _comparable(path.read_text(encoding="utf-8")) == wanted:
+                return path
+        except OSError:
+            continue
+    return None
+
+
 def _capture(conn, root: str, out_dir: str, timestamp: str, slug: str, title, kind: str, stable_body: str, rendered_content: str):
-    """Write markdown + embed one chunk, deduped and secret-scrubbed.
-    Returns the relative source_path, or None if skipped (secret match)."""
+    """Write markdown, then embed one chunk if the index is available; deduped and secret-scrubbed.
+    conn is None when SQLite is unusable (or fails on lookup): the file is indexed later (`make memory-rebuild`). Returns the relative source_path, or None
+    if skipped (secret match)."""
     if me.contains_secret(stable_body):
         me._log(root, f"memory_compact: skipped {kind} chunk matching secret pattern (title={title!r})")
         return None
 
-    sha = me.content_sha(stable_body)
-    existing = conn.execute("SELECT source_path FROM memory WHERE content_sha = ?", (sha,)).fetchone()
-    if existing is not None:
-        return existing["source_path"]
+    # Markdown is the source of truth: dedupe against it first, so an unusable index never blocks a save.
+    duplicate = _markdown_duplicate(out_dir, rendered_content)
+    if duplicate is not None:
+        return Path(os.path.relpath(duplicate, root)).as_posix()
+    if conn is not None:
+        try:
+            existing = conn.execute(
+                "SELECT source_path FROM memory WHERE content_sha = ?", (me.content_sha(stable_body),)
+            ).fetchone()
+        except Exception as exc:  # e.g. an index from an older schema
+            me._log(root, f"memory_compact: index lookup failed, writing markdown only: {exc}")
+            conn = None
+        else:
+            if existing is not None:
+                return existing["source_path"]
 
     path = _write_markdown(out_dir, timestamp, slug, rendered_content)
     source_path = Path(os.path.relpath(path, root)).as_posix()
-    me.upsert(conn, root, kind, title, stable_body, source_path)
+    if conn is not None:
+        try:
+            me.upsert(conn, root, kind, title, stable_body, source_path)
+        except Exception as exc:
+            me._log(root, f"memory_compact: markdown saved but indexing failed ({source_path}): {exc}")
     return source_path
 
 
@@ -149,7 +200,7 @@ def compact(root: str, payload: dict) -> None:
     created_at = me._now_iso()
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d-%H%M%S")
 
-    conn = me.init_db(root)
+    conn = _open_db(root)
 
     for match in ADR_PATTERN.finditer(text):
         title = match.group("title").strip() or "untitled-decision"

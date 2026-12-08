@@ -79,11 +79,19 @@ def main(argv: list[str] | None = None) -> int:
     sizes: dict[int, tuple[int, int]] = {}
     words: dict[int, int] = {}
     if pages > 0:
-        sizes = parse_page_sizes(run(["pdfinfo", "-f", "1", "-l", str(pages), str(args.pdf)]).stdout)
-        words = {
-            p: len(run(["pdftotext", "-q", "-f", str(p), "-l", str(p), str(args.pdf), "-"]).stdout.split())
-            for p in range(1, pages + 1)
-        }
+        sizes_result = run(["pdfinfo", "-f", "1", "-l", str(pages), str(args.pdf)])
+        sizes = parse_page_sizes(sizes_result.stdout)
+        if sizes_result.returncode != 0 or len(sizes) != pages:
+            print(f"error: pdfinfo could not report the size of every page: {sizes_result.stderr.strip()}",
+                  file=sys.stderr)
+            return 2
+        words = {}
+        for p in range(1, pages + 1):
+            page_text = run(["pdftotext", "-q", "-f", str(p), "-l", str(p), str(args.pdf), "-"])
+            if page_text.returncode != 0:
+                print(f"error: pdftotext failed on page {p}: {page_text.stderr.strip()}", file=sys.stderr)
+                return 2
+            words[p] = len(page_text.stdout.split())
     findings = evaluate(sizes, words)
     for level, detail in findings:
         print(f"{level:4} layout: {detail}")

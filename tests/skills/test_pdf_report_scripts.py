@@ -6,10 +6,13 @@ Integration tests need poppler-utils and are skipped without it.
 from __future__ import annotations
 
 import importlib.util
+import io
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the installed skill folder
@@ -212,6 +215,44 @@ class IntegrationTest(unittest.TestCase):
     def test_missing_file_is_a_usage_error(self):
         self.assertEqual(validate.main([str(self.dir / "nope.pdf")]), 2)
         self.assertEqual(layout.main([str(self.dir / "nope.pdf")]), 2)
+
+
+def fake_run(failing: str, pages: int = 2):
+    """Stand-in for the poppler `run` helper: every tool succeeds except `failing`."""
+    def run(cmd, timeout=60):
+        tool = cmd[0]
+        if tool == failing:
+            return subprocess.CompletedProcess(cmd, 1, "", f"{tool} exploded")
+        if tool == "pdfinfo" and "-f" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, "", "")  # prints no per-page sizes
+        if tool == "pdfinfo":
+            return subprocess.CompletedProcess(cmd, 0, f"Title: t\nTagged: yes\nPages: {pages}\n", "")
+        if tool == "pdffonts":
+            return subprocess.CompletedProcess(cmd, 0, PDFFONTS_OUTPUT, "")
+        return subprocess.CompletedProcess(cmd, 0, "words here", "")
+    return run
+
+
+class ToolFailureTest(unittest.TestCase):
+    def run_main(self, module, failing, argv):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "a.pdf"
+            pdf.write_bytes(minimal_pdf())
+            with mock.patch.object(module, "run", fake_run(failing)), \
+                 mock.patch.object(module.shutil, "which", return_value="/usr/bin/x"), \
+                 mock.patch("sys.stderr", new_callable=io.StringIO) as err, \
+                 mock.patch("sys.stdout", new_callable=io.StringIO):
+                return module.main([str(pdf), *argv]), err.getvalue()
+
+    def test_pdffonts_failure_is_a_verification_error_not_a_warning(self):
+        code, err = self.run_main(validate, "pdffonts", [])
+        self.assertEqual(code, 2)
+        self.assertIn("pdffonts", err)
+
+    def test_missing_page_sizes_are_an_error_not_consistent_size(self):
+        code, err = self.run_main(layout, "none", ["--no-previews"])
+        self.assertEqual(code, 2)
+        self.assertIn("page", err)
 
 
 if __name__ == "__main__":

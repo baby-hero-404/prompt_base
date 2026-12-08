@@ -118,11 +118,36 @@ class CoverageTests(unittest.TestCase):
                 (root / "skills" / name).mkdir(parents=True)
                 (root / "skills" / name / "SKILL.md").write_text("x")
             (root / "evals" / "golden" / "alpha").mkdir(parents=True)
-            (root / "evals" / "golden" / "alpha" / "task1.yaml").write_text("prompt: p\nrubric: []\n")
+            (root / "evals" / "golden" / "alpha" / "task1.yaml").write_text("prompt: p\nrubric: [{name: a, weight: 1}]\n")
             (root / "evals" / "golden" / "beta").mkdir(parents=True)  # directory without tasks
             covered, missing = ge.coverage(root)
             self.assertEqual(covered, ["alpha"])
             self.assertEqual(missing, ["beta", "gamma"])
+
+    def test_load_tasks_rejects_quoted_pass_score_naming_file_and_field(self):
+        with tempfile.TemporaryDirectory() as d:
+            task_dir = Path(d) / "evals" / "golden" / "demo"
+            task_dir.mkdir(parents=True)
+            (task_dir / "t1.yaml").write_text('prompt: "p"\npass_score: "70"\nrubric:\n  - name: a\n    weight: 1\n')
+            with self.assertRaises(ValueError) as ctx:
+                ge.load_tasks(Path(d), "demo")
+            self.assertIn("t1.yaml", str(ctx.exception))
+            self.assertIn("pass_score", str(ctx.exception))
+
+    def test_load_tasks_accepts_the_documented_mapping_rubric(self):
+        with tempfile.TemporaryDirectory() as d:
+            task_dir = Path(d) / "evals" / "golden" / "demo"
+            task_dir.mkdir(parents=True)
+            (task_dir / "t1.yaml").write_text('prompt: "p"\nrubric:\n  Readability: "Is it readable?"\n')
+            self.assertEqual(len(ge.load_tasks(Path(d), "demo")), 1)
+
+    def test_load_tasks_rejects_missing_rubric(self):
+        with tempfile.TemporaryDirectory() as d:
+            task_dir = Path(d) / "evals" / "golden" / "demo"
+            task_dir.mkdir(parents=True)
+            (task_dir / "t1.yaml").write_text('prompt: "p"\n')
+            with self.assertRaises(ValueError):
+                ge.load_tasks(Path(d), "demo")
 
     def test_load_tasks_empty_when_no_directory(self):
         with tempfile.TemporaryDirectory() as d:
@@ -136,7 +161,7 @@ class CoverageTests(unittest.TestCase):
             (root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing").mkdir(parents=True)
             (root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing" / "SKILL.md").write_text("pdf new")
             (root / "evals" / "golden" / "pdf-report-writing").mkdir(parents=True)
-            (root / "evals" / "golden" / "pdf-report-writing" / "task1.yaml").write_text("prompt: p\nrubric: []\n")
+            (root / "evals" / "golden" / "pdf-report-writing" / "task1.yaml").write_text("prompt: p\nrubric: [{name: a, weight: 1}]\n")
 
             skill_dir = ge.find_skill_dir(root, "pdf-report-writing")
             self.assertEqual(skill_dir, root / "packs" / "pack-specialty" / "skills" / "pdf-report-writing")

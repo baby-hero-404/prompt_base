@@ -102,8 +102,8 @@ PACKS_FLAG = $(if $(strip $(PACKS)),--packs $(PACKS_ARG),)
 install-agents:
 	@python3 scripts/install.py --check-packs $(PACKS_ARG)
 	@echo "Installing shared runtime to ~/.agents..."
-	@mkdir -p ~/.agents/tools ~/.agents/prompt_base_memory
-	@cp -f tools/*.py ~/.agents/tools/
+	@mkdir -p ~/.agents/prompt_base_memory
+	@python3 scripts/install.py --runtime
 	@echo "Shared ~/.agents runtime complete."
 
 # Each install renders AGENTS.md into the tool's rules file (inside prompt-base markers) and

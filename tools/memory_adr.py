@@ -36,7 +36,7 @@ def record(root: str, title: str, decision: str, rationale: str):
     created_at = me._now_iso()
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d-%H%M%S")
     rendered = mc._render_adr(title, decision, rationale, created_at)
-    conn = me.init_db(root)
+    conn = mc._open_db(root)
     source_path = mc._capture(
         conn, root, me.adr_dir(root), timestamp, mc._slugify(title), title, "adr", stable_body, rendered
     )

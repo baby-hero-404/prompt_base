@@ -56,6 +56,8 @@ def main() -> int:
         return 0
 
     stale = sorted(rel for rel, digest in current.items() if recorded.get(rel) != digest)
+    # A trigger that was recorded but no longer exists changed too; one never recorded is just optional.
+    stale = sorted(set(stale) | {rel for rel in triggers if rel in recorded and rel not in current})
     if stale:
         print("memory_stale: project memory is stale, refresh docs/ai (/init-memory). Changed:")
         for rel in stale:

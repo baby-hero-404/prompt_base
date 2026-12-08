@@ -510,11 +510,13 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     
     master_file = design_system_dir / "MASTER.md"
     
-    # Generate and write MASTER.md
-    master_content = format_master_md(design_system)
-    with open(master_file, 'w', encoding='utf-8') as f:
-        f.write(master_content)
-    created_files.append(str(master_file))
+    # A page override must not replace an existing master (project-wide rules, manual edits).
+    # --persist without --page is the explicit request to (re)write it.
+    if not (page and master_file.exists()):
+        master_content = format_master_md(design_system)
+        with open(master_file, 'w', encoding='utf-8') as f:
+            f.write(master_content)
+        created_files.append(str(master_file))
     
     # If page is specified, create page override file with intelligent content
     if page:

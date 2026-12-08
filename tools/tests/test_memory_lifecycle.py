@@ -86,6 +86,18 @@ class MemoryRebuildTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["kind"], "summary")
 
+    def test_rebuild_leaves_no_stale_index_terms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").mkdir()
+            self._seed_markdown(tmp)
+            conn = me.init_db(tmp)
+            me.upsert(conn, tmp, "adr", "Gone", "zebrafish only in deleted row", "docs/ai/adr/gone.md")
+            conn.close()
+            mr.rebuild(tmp)
+            conn = me.connect(tmp)
+            hits = conn.execute("SELECT rowid FROM memory_fts WHERE memory_fts MATCH 'zebrafish'").fetchall()
+            self.assertEqual(hits, [])
+
     def test_rebuild_picks_up_edited_markdown(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / ".git").mkdir()

@@ -175,5 +175,49 @@ class CompactMainEntrypointTests(unittest.TestCase):
             self.assertEqual(result.stdout, "")
 
 
+class UnusableDatabaseTests(unittest.TestCase):
+    def test_markdown_is_written_and_not_duplicated_when_sqlite_cannot_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").mkdir()
+            (Path(tmp) / ".ai-memory").write_text("a file where the index directory should be")
+            transcript = _write_transcript(tmp, ADR_A)
+            for _ in range(2):
+                mc.compact(tmp, _payload(tmp, transcript))
+            adrs = list((Path(tmp) / "docs" / "ai" / "adr").glob("*.md"))
+            self.assertEqual(len(adrs), 1)
+            self.assertIn("Single-file SQLite vector store.", adrs[0].read_text())
+            self.assertTrue(list((Path(tmp) / "docs" / "ai" / "archive").glob("*.md")))
+
+    def test_decision_whose_text_contains_a_date_line_is_not_a_duplicate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").mkdir()
+            a = '<adr title="T">\n<decision>Ship it.\n- Date: 2026-01-01</decision><rationale>Because.</rationale></adr>'
+            b = '<adr title="T">\n<decision>Ship it.\n- Date: 2027-02-02</decision><rationale>Because.</rationale></adr>'
+            for text in (a, b):
+                mc.compact(tmp, _payload(tmp, _write_transcript(tmp, text)))
+            self.assertEqual(len(list((Path(tmp) / "docs" / "ai" / "adr").glob("*.md"))), 2)
+
+    def test_rollups_with_the_same_preview_but_different_transcripts_are_both_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").mkdir()
+            head = "x" * 2500
+            for tail in ("first ending", "second ending"):
+                mc.compact(tmp, _payload(tmp, _write_transcript(tmp, head + tail), session_id="s"))
+            self.assertEqual(len(list((Path(tmp) / "docs" / "ai" / "archive").glob("*.md"))), 2)
+
+    def test_index_with_an_older_schema_does_not_block_markdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / ".git").mkdir()
+            mem = Path(tmp) / ".ai-memory"
+            mem.mkdir()
+            old = sqlite3.connect(str(mem / "memory.db"))
+            old.execute("CREATE TABLE memory (id INTEGER PRIMARY KEY, body TEXT)")  # no content_sha column
+            old.commit()
+            old.close()
+            mc.compact(tmp, _payload(tmp, _write_transcript(tmp, ADR_A)))
+            self.assertEqual(len(list((Path(tmp) / "docs" / "ai" / "adr").glob("*.md"))), 1)
+            self.assertTrue(list((Path(tmp) / "docs" / "ai" / "archive").glob("*.md")))
+
+
 if __name__ == "__main__":
     unittest.main()

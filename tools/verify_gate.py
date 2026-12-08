@@ -56,6 +56,9 @@ def tree_fingerprint(cwd: Path):
     return digest.hexdigest()
 
 
+CACHE_VERSION = 2
+
+
 def cache_file(cwd: Path) -> Path:
     base = os.environ.get("PB_VERIFY_CACHE_DIR") or str(Path.home() / ".agents" / "verify_cache")
     return Path(base) / (hashlib.sha256(str(cwd.resolve()).encode()).hexdigest()[:16] + ".json")
@@ -72,18 +75,21 @@ def unchanged_since_last_pass(cwd: Path, target: str):
         saved = json.loads(cache_file(cwd).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return False, fingerprint
-    return saved.get("target") == target and saved.get("fingerprint") == fingerprint, fingerprint
+    # version 2: only passes recorded for a tree that stayed unchanged while verify ran; older entries may not be.
+    return (saved.get("version") == CACHE_VERSION and saved.get("target") == target
+            and saved.get("fingerprint") == fingerprint), fingerprint
 
 
-def remember_pass(cwd: Path, target: str) -> None:
-    # Re-fingerprint after the run: verify may regenerate files, and those must count as "seen".
+def remember_pass(cwd: Path, target: str, before) -> None:
+    # Only a tree that did not change while verify ran counts as checked. If it changed (an edit
+    # after verify read the files, or verify regenerated files), the next Stop verifies again.
     fingerprint = tree_fingerprint(cwd)
-    if fingerprint is None or os.environ.get("PB_VERIFY_FORCE") == "1":
+    if fingerprint is None or fingerprint != before or os.environ.get("PB_VERIFY_FORCE") == "1":
         return
     try:
         path = cache_file(cwd)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"target": target, "fingerprint": fingerprint}), encoding="utf-8")
+        path.write_text(json.dumps({"version": CACHE_VERSION, "target": target, "fingerprint": fingerprint}), encoding="utf-8")
     except OSError:
         pass
 
@@ -120,7 +126,7 @@ def main() -> int:
     if not pb_trust.is_trusted(cwd):
         return allow()
 
-    skip, _ = unchanged_since_last_pass(cwd, target)
+    skip, before = unchanged_since_last_pass(cwd, target)
     if skip:
         return allow()
 
@@ -141,7 +147,7 @@ def main() -> int:
         return allow()
 
     if result.returncode == 0:
-        remember_pass(cwd, target)
+        remember_pass(cwd, target, before)
         return allow()
 
     output = (result.stdout + result.stderr).strip()

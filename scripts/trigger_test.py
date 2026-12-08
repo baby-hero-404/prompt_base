@@ -16,6 +16,40 @@ def extract_triggers(description):
     
     return [kw.strip().lower() for kw in keywords_part.split(',') if kw.strip()]
 
+def matched_skills(prompt, skill_triggers):
+    return {skill for skill, kws in skill_triggers.items()
+            if any(re.search(r'\b' + re.escape(kw) + r'\b', prompt) for kw in kws)}
+
+
+def evaluate_cases(cases, skill_triggers, threshold=0.9):
+    """Return (ok, report lines). A skill is scored when a case expects it or when it fires
+    where no case expects it, so a skill without positive cases cannot trigger wrongly unnoticed."""
+    tp, fp, fn = defaultdict(int), defaultdict(int), defaultdict(int)
+    tested_skills = set()
+    for case in cases:
+        expected = set(case.get('expect', []))
+        tested_skills |= expected
+        actual = matched_skills(case['prompt'].lower(), skill_triggers)
+        for skill in expected:
+            (tp if skill in actual else fn)[skill] += 1
+        for skill in actual - expected:
+            fp[skill] += 1
+
+    ok, lines = True, []
+    for skill in sorted(tested_skills | {s for s in fp if fp[s]}):
+        t, f_p, f_n = tp[skill], fp[skill], fn[skill]
+        precision = t / (t + f_p) if (t + f_p) > 0 else (1.0 if f_n == 0 else 0.0)
+        recall = t / (t + f_n) if (t + f_n) > 0 else 0.0
+        lines.append(f"{skill}: Precision={precision:.2f}, Recall={recall:.2f}")
+        if skill not in tested_skills:
+            ok = False
+            lines.append(f"  -> FAILED: triggers on {f_p} case(s) that do not expect it and has no positive case")
+        elif precision < threshold or recall < threshold:
+            ok = False
+            lines.append(f"  -> FAILED threshold {threshold}")
+    return ok, lines
+
+
 def main():
     root_dir = Path(__file__).resolve().parent.parent
     registry_path = root_dir / 'registry.min.json'
@@ -65,50 +99,11 @@ def main():
     for m in missing:
         print(f"WARN: Skill '{m}' has zero test cases in trigger_cases.json")
         
-    # Evaluate Precision/Recall
-    tp = defaultdict(int)
-    fp = defaultdict(int)
-    fn = defaultdict(int)
-    
-    for case in cases:
-        prompt = case['prompt'].lower()
-        expected = set(case.get('expect', []))
-        
-        actual = set()
-        for skill, kws in skill_triggers.items():
-            for kw in kws:
-                if re.search(r'\b' + re.escape(kw) + r'\b', prompt):
-                    actual.add(skill)
-                    break
-                    
-        for skill in expected:
-            if skill in actual:
-                tp[skill] += 1
-            else:
-                fn[skill] += 1
-                
-        for skill in actual:
-            if skill not in expected:
-                fp[skill] += 1
-                
-    overall_ok = True
+    overall_ok, lines = evaluate_cases(cases, skill_triggers)
     print("\n--- Trigger Eval Results ---")
-    
-    threshold = 0.9
-    for skill in sorted(tested_skills):
-        t = tp[skill]
-        f_p = fp[skill]
-        f_n = fn[skill]
-        
-        precision = t / (t + f_p) if (t + f_p) > 0 else (1.0 if f_n == 0 else 0.0)
-        recall = t / (t + f_n) if (t + f_n) > 0 else 0.0
-        
-        print(f"{skill}: Precision={precision:.2f}, Recall={recall:.2f}")
-        
-        if precision < threshold or recall < threshold:
-            overall_ok = False
-            print(f"  -> FAILED threshold {threshold}")
-            
+    for line in lines:
+        print(line)
+
     if not overall_ok:
         print("\nTrigger test failed: One or more skills below threshold.")
         sys.exit(1)

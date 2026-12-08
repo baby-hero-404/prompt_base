@@ -488,8 +488,9 @@ def index_markdown(conn: sqlite3.Connection, root: str, with_vectors: bool = Tru
 def drop_row(conn: sqlite3.Connection, root: str, row_id: int) -> None:
     """Remove a row from memory, memory_vec, and memory_fts atomically."""
     try:
-        conn.execute("DELETE FROM memory WHERE id = ?", (row_id,))
+        # memory_fts reads the old text from `memory` to drop its terms: delete the index entry first.
         conn.execute("DELETE FROM memory_fts WHERE rowid = ?", (row_id,))
+        conn.execute("DELETE FROM memory WHERE id = ?", (row_id,))
         if _load_vec_extension(conn):
             conn.execute("DELETE FROM memory_vec WHERE rowid = ?", (row_id,))
         conn.commit()

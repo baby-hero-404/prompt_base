@@ -53,13 +53,25 @@ def _entries():
     return sorted(entries)
 
 
+def _repo_boundary(path: Path):
+    """Nearest ancestor-or-self holding a .git entry, or None outside any repository."""
+    for candidate in (path, *path.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return None
+
+
 def is_trusted(root) -> bool:
     if os.environ.get("PB_TRUST_ALL") == "1":
         return True
     resolved = Path(root).resolve()
+    boundary = _repo_boundary(resolved)
     for entry in _entries():
         trusted = Path(entry)
-        if resolved == trusted or trusted in resolved.parents:
+        if resolved == trusted:
+            return True
+        # An ancestor entry covers its own repository, never a separate repository nested inside it.
+        if trusted in resolved.parents and (boundary is None or boundary == trusted or boundary in trusted.parents):
             return True
     return False
 

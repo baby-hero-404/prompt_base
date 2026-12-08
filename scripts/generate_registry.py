@@ -1,17 +1,28 @@
 import os
 import json
 import yaml
+from frontmatter import split_frontmatter
+
+def parse_frontmatter(content, source="<text>"):
+    """Frontmatter mapping of markdown text; {} when it has none. Invalid YAML, or frontmatter that
+    is not a mapping, raises ValueError."""
+    block = split_frontmatter(content)
+    if block is None:
+        return {}
+    try:
+        meta = yaml.safe_load(block)
+    except yaml.YAMLError as err:
+        raise ValueError(f"{source}: invalid YAML frontmatter ({err})") from err
+    if meta is None:
+        return {}
+    if not isinstance(meta, dict):
+        raise ValueError(f"{source}: frontmatter must be a mapping, got {type(meta).__name__}")
+    return meta
+
 
 def get_frontmatter(file_path):
     with open(file_path, 'r') as f:
-        content = f.read()
-        if content.startswith('---'):
-            try:
-                parts = content.split('---')
-                return yaml.safe_load(parts[1])
-            except:
-                return {}
-    return {}
+        return parse_frontmatter(f.read(), file_path)
 
 def build_registry(framework_dir=".", force_prefix=None):
     """

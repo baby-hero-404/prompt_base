@@ -151,13 +151,23 @@ def package_owner(path: str | None) -> dict[str, str] | None:
     return None
 
 
+def _names_antigravity(*values: str | None) -> bool:
+    return any('antigravity' in (v or '').lower() for v in values)
+
+
 def detect_container_install() -> dict[str, Any] | None:
-    if os.environ.get('FLATPAK_ID'):
-        return {'type': 'flatpak', 'app_id': os.environ['FLATPAK_ID']}
-    if os.environ.get('SNAP'):
-        return {'type': 'snap', 'app_name': os.environ.get('SNAP_NAME', 'unknown'), 'mount': os.environ['SNAP']}
-    if os.environ.get('APPIMAGE'):
-        return {'type': 'appimage', 'path': os.environ['APPIMAGE']}
+    """Trust a sandbox variable only when it names Antigravity itself (app id, snap name, AppImage
+    file name): a script launched from another application inherits that application's variables,
+    and a folder called Antigravity says nothing about the app inside it."""
+    flatpak_id = os.environ.get('FLATPAK_ID')
+    if flatpak_id and _names_antigravity(flatpak_id):
+        return {'type': 'flatpak', 'app_id': flatpak_id}
+    snap, snap_name = os.environ.get('SNAP'), os.environ.get('SNAP_NAME')
+    if snap and _names_antigravity(snap_name or Path(snap).parent.name):
+        return {'type': 'snap', 'app_name': snap_name or Path(snap).parent.name, 'mount': snap}
+    appimage = os.environ.get('APPIMAGE')
+    if appimage and _names_antigravity(Path(appimage).name):
+        return {'type': 'appimage', 'path': appimage}
     return None
 
 

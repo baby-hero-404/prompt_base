@@ -93,6 +93,14 @@ class UpsertQueryTests(unittest.TestCase):
             self.assertIsNone(conn.execute("SELECT id FROM memory WHERE id = ?", (row_id,)).fetchone())
             self.assertIsNone(conn.execute("SELECT rowid FROM memory_fts WHERE rowid = ?", (row_id,)).fetchone())
 
+    def test_drop_row_leaves_no_stale_index_terms(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            conn = me.init_db(tmp)
+            row_id = me.upsert(conn, tmp, "adr", "Title", "zebrafish migration decision", "docs/ai/adr/x.md")
+            me.drop_row(conn, tmp, row_id)
+            hits = conn.execute("SELECT rowid FROM memory_fts WHERE memory_fts MATCH 'zebrafish'").fetchall()
+            self.assertEqual(hits, [])
+
 
 class MetaHelperTests(unittest.TestCase):
     def test_embed_load_ms_roundtrip(self):

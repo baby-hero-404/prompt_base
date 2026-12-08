@@ -4,6 +4,7 @@ Contract: exit 0 = allow stop (also for every case where the gate does not apply
 exit 2 + stderr = block stop and feed the failure back to the agent.
 """
 
+import hashlib
 import json
 import os
 import subprocess
@@ -99,6 +100,7 @@ class VerifyGateTests(unittest.TestCase):
 
 def git_project(tmp, makefile):
     root = project(tmp, makefile)
+    (root / ".gitignore").write_text("RAN\n")  # verify's own bookkeeping must not change the fingerprint
     for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"]):
         subprocess.run(["git", *cmd], cwd=root, check=True, capture_output=True)
     return root
@@ -124,6 +126,26 @@ class VerifyGateSpeedTests(unittest.TestCase):
             root = git_project(tmp, COUNTING_VERIFY)
             run_gate(root)
             (root / "new.txt").write_text("edit")
+            run_gate(root)
+            self.assertEqual(self.runs(root), 2)
+
+    def test_edit_during_verify_is_not_cached_as_passed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = git_project(tmp, "verify:\n\t@echo run >> RAN; echo late > late.txt\n")
+            self.assertEqual(run_gate(root).returncode, 0)
+            # late.txt appeared while verify ran, so the pass must not be remembered.
+            self.assertEqual(run_gate(root).returncode, 0)
+            self.assertEqual(self.runs(root), 2)
+
+    def test_cache_entry_from_before_the_version_field_is_not_trusted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = git_project(tmp, COUNTING_VERIFY)
+            run_gate(root)
+            digest = hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:16]
+            cache = Path(CACHE_DIR) / f"{digest}.json"
+            data = json.loads(cache.read_text())
+            del data["version"]
+            cache.write_text(json.dumps(data))
             run_gate(root)
             self.assertEqual(self.runs(root), 2)
 

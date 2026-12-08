@@ -25,6 +25,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from frontmatter import split_frontmatter
+
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS = ("claude", "codex", "antigravity")
 SKILL_READ = re.compile(r"(?P<prefix>[\w.~/-]*?)skills/(?P<name>[a-z0-9][a-z0-9-]*)/SKILL\.md")
@@ -163,7 +165,7 @@ def git_date(args: list[str], root: Path) -> date | None:
 def review_date(skill_dir: Path, root: Path = ROOT) -> date:
     """`reviewed:` from frontmatter, else the last change (today if there are uncommitted edits)."""
     text = (skill_dir / "SKILL.md").read_text(errors="ignore")
-    frontmatter = text.split("---", 2)[1] if text.startswith("---") else ""
+    frontmatter = split_frontmatter(text) or ""
     m = REVIEWED.search(frontmatter)
     if m:
         return date.fromisoformat(m.group(1).strip().strip("'\""))  # ValueError on a malformed date is intended

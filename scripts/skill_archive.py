@@ -160,8 +160,10 @@ def restore(root: Path, name: str) -> int:
         dst = root / "packs" / origin_pack / "skills" / name
     else:
         dst = root / "skills" / name
-    if dst.exists():
-        print(f"error: {dst.relative_to(root)} already exists", file=sys.stderr)
+    live = [d for d in [root / "skills" / name, *sorted((root / "packs").glob(f"pack-*/skills/{name}"))]
+            if (d / "SKILL.md").exists()]  # only a real skill counts as a second active id
+    if dst.exists() or live:  # a skill id must stay unique across core and every pack
+        print(f"error: {(live or [dst])[0].relative_to(root)} already exists", file=sys.stderr)
         return 2
     restored = unpark_cases(root, name, src)
     if (src / "evals").is_dir():

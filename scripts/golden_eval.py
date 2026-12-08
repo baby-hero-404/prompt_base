@@ -875,9 +875,29 @@ def load_tasks(root_dir, skill_name):
         for task_file in sorted(eval_dir.glob("*.yaml")):
             with open(task_file, 'r') as f:
                 task = yaml.safe_load(f)
-                task['name'] = task_file.name
-                tasks.append(task)
+            validate_task(task_file, task)
+            task['name'] = task_file.name
+            tasks.append(task)
     return tasks
+
+
+def validate_task(task_file, task):
+    """Reject a malformed task before any API call; the error names the file and the field."""
+    def bad(field, why):
+        raise ValueError(f"{task_file}: field '{field}' {why}")
+
+    if not isinstance(task, dict):
+        raise ValueError(f"{task_file}: expected a mapping with 'prompt' and 'rubric'")
+    if not isinstance(task.get('prompt'), str) or not task['prompt'].strip():
+        bad('prompt', "must be a non-empty string")
+    if not isinstance(task.get('rubric'), (list, dict)) or not task['rubric']:
+        bad('rubric', "must be a non-empty list or mapping of criteria")
+    score = task.get('pass_score', DEFAULT_PASS_SCORE)
+    if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:
+        bad('pass_score', f"must be a number from 0 to 100 (unquoted), got {score!r}")
+    judge = task.get('judge_model')
+    if judge is not None and not isinstance(judge, str):
+        bad('judge_model', f"must be a string, got {judge!r}")
 
 
 def iter_skill_mds(root_dir):
@@ -1040,7 +1060,10 @@ def main():
             ]
         }]
     else:
-        tasks = load_tasks(root_dir, skill_name)
+        try:
+            tasks = load_tasks(root_dir, skill_name)
+        except ValueError as err:
+            sys.exit(f"error: invalid golden task, nothing was evaluated: {err}")
         if not tasks:
             print(f"NO COVERAGE: {skill_name} has no golden tasks in evals/golden/{skill_name}/. Nothing was evaluated.")
             sys.exit(exit_code("UNVERIFIED", args.strict))

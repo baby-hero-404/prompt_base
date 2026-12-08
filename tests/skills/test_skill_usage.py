@@ -247,6 +247,28 @@ class RepoTest(unittest.TestCase):
             json.dumps({"prompt": "only foo", "expect": ["foo"]}, sort_keys=True),
         ]))
 
+    def test_restore_refuses_when_another_active_skill_has_the_same_id(self):
+        archived = self.root / "archive" / "skills" / "baz"
+        archived.mkdir(parents=True)
+        (archived / "SKILL.md").write_text("---\nname: baz\n---\n")
+        (archived / ".origin-pack").write_text("pack-web\n")
+        (self.root / "packs" / "pack-web" / "skills").mkdir(parents=True)
+        (self.root / "skills" / "baz").mkdir()
+        (self.root / "skills" / "baz" / "SKILL.md").write_text("---\nname: baz\n---\n")
+        self.assertEqual(skill_archive.restore(self.root, "baz"), 2)
+        self.assertTrue((archived / "SKILL.md").exists())
+        self.assertFalse((self.root / "packs" / "pack-web" / "skills" / "baz").exists())
+
+    def test_restore_ignores_a_same_name_folder_that_is_not_a_skill(self):
+        skill = self.root / "packs" / "pack-web" / "skills" / "baz"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: baz\n---\n\nStandalone.\n")
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
+        self.assertEqual(skill_archive.archive(self.root, "baz"), 0)
+        (self.root / "skills" / "baz").mkdir()  # leftover folder, no SKILL.md
+        self.assertEqual(skill_archive.restore(self.root, "baz"), 0)
+        self.assertTrue(skill.joinpath("SKILL.md").is_file())
+
     def test_golden_eval_travels_with_the_skill(self):
         (self.root / "skills" / "bar" / "SKILL.md").write_text("---\nname: bar\n---\n\nStandalone.\n")
         (self.root / "agents" / "reviewer.md").write_text("---\nname: reviewer\n---\n")

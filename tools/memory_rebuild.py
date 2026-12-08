@@ -18,8 +18,8 @@ import memory_engine as me  # noqa: E402
 def rebuild(root: str) -> int:
     conn = me.init_db(root)  # ensure schema exists even on a fresh clone
 
+    conn.execute("INSERT INTO memory_fts(memory_fts) VALUES('delete-all')")  # before the source rows go
     conn.execute("DELETE FROM memory")
-    conn.execute("DELETE FROM memory_fts")
     if me._load_vec_extension(conn):
         conn.execute("DELETE FROM memory_vec")
     conn.commit()

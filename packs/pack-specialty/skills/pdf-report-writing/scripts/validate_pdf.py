@@ -132,8 +132,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: pdfinfo could not read the file: {info_result.stderr.strip()}", file=sys.stderr)
         return 2
     info = parse_pdfinfo(info_result.stdout)
-    fonts = parse_pdffonts(run(["pdffonts", str(args.pdf)]).stdout)
-    text = run(["pdftotext", "-q", str(args.pdf), "-"]).stdout
+    fonts_result = run(["pdffonts", str(args.pdf)])
+    if fonts_result.returncode != 0:
+        print(f"error: pdffonts failed: {fonts_result.stderr.strip()}", file=sys.stderr)
+        return 2
+    fonts = parse_pdffonts(fonts_result.stdout)
+    text_result = run(["pdftotext", "-q", str(args.pdf), "-"])
+    if text_result.returncode != 0:
+        print(f"error: pdftotext failed: {text_result.stderr.strip()}", file=sys.stderr)
+        return 2
+    text = text_result.stdout
     checks = evaluate(info, fonts, text, args.pdf.read_bytes())
     if args.ua:
         checks.append(verapdf_check(args.pdf))

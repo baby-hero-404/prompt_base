@@ -135,6 +135,34 @@ class SkillContractNonNestingTest(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("Pack skill 'mobile-design' (pack-mobile) has required cross-pack reference to 'ux-ui-pro-max' (pack-web)", errors[0])
 
+    def test_codex_dollar_syntax_is_a_nesting_violation(self):
+        write_skill(self.root, "skills/orchestrator", "name: orchestrator", "Then run `$build-skill` to finish.")
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertTrue(any("Non-nesting violation in orchestrator" in e and "build-skill" in e for e in errors), errors)
+
+    def test_codex_dollar_syntax_is_a_pack_boundary_reference(self):
+        write_skill(self.root, "packs/pack-web/skills/web", "name: web", "Design guidance.")
+        write_skill(self.root, "skills/core-orch", "name: core-orch", "Required step: run $web first.")
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertTrue(any("Core skill 'core-orch' has required reference to pack skill 'web'" in e for e in errors), errors)
+
+    def test_dollar_syntax_user_directed_mention_passes(self):
+        write_skill(self.root, "skills/mentioner", "name: mentioner", "Tell the user to run `$build-skill` when ready.")
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertEqual(errors, [])
+
+    def test_user_directed_phrase_does_not_exempt_a_later_agent_delegation(self):
+        write_skill(self.root, "skills/mixed", "name: mixed",
+                    "Tell the user to run `/build-skill`, then run `$build-skill` yourself.")
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertTrue(any("Non-nesting violation in mixed" in e for e in errors), errors)
+
+    def test_mention_then_run_without_a_comma_still_flags_the_second_instruction(self):
+        write_skill(self.root, "skills/mixed2", "name: mixed2",
+                    "Mention `/build-skill` to the user and run `$build-skill` yourself.")
+        errors, _ = skill_contract.validate_contracts(self.root)
+        self.assertTrue(any("Non-nesting violation in mixed2" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()
